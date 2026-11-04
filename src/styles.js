@@ -724,6 +724,25 @@
         }
         #wm-trade-helper .wm-th-side { display: flex; flex-direction: column; gap: 3px; }
         #wm-trade-helper .wm-th-count { font-size: 12px; color: #cbd5e1; font-weight: 500; }
+        #wm-incoming-trade-helper {
+            position: sticky; top: 0; z-index: 5;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.98) 100%);
+            border-bottom: 1px solid rgba(99, 102, 241, 0.25);
+            padding: 12px 20px;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            border-radius: 12px 12px 0 0;
+            margin-bottom: 10px;
+        }
+        .wm-trade-card-price-badge {
+            position: absolute; bottom: 8px; left: 8px; z-index: 20;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fbbf24; font-size: 11px; font-weight: 800;
+            font-family: monospace; padding: 2px 6px; border-radius: 6px;
+            pointer-events: none; box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        }
+
 
         /* ===== Patch Notes ===== */
         .wm-patch-item {

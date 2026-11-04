@@ -298,9 +298,10 @@
             localStorage.setItem(WM_COLLECTION_CACHE_KEY, JSON.stringify(window.wmCollectionCache));
             // Sauvegarde dans IndexedDB (espace illimité)
             if (window.wmIDB && Array.isArray(window.wmCollectionCache.cards)) {
+                const myAccount = (window.wmUsername || localStorage.getItem('wmMyUsername') || '').trim();
                 const idbCards = window.wmCollectionCache.cards.map(entry => {
                     if (Array.isArray(entry)) {
-                        const [id, card_id, title, rarity, category, atk, def, is_shiny, obtainIndex] = entry;
+                        const [id, card_id, title, rarity, category, atk, def, is_shiny, obtainIndex, tags] = entry;
                         return {
                             id: String(id || card_id || ''),
                             card_id: String(card_id || id || ''),
@@ -312,6 +313,8 @@
                             def: def ?? null,
                             is_shiny: Boolean(is_shiny),
                             obtainIndex: obtainIndex ?? 0,
+                            tags: Array.isArray(tags) ? tags : [],
+                            account_username: myAccount,
                             raw: entry
                         };
                     } else if (entry && typeof entry === 'object') {
@@ -322,6 +325,8 @@
                             title: String(entry.t || entry.title || ''),
                             rarity: String(entry.r || entry.rarity || 'C'),
                             category: entry.c || entry.category || '',
+                            tags: Array.isArray(entry.tags) ? entry.tags : (entry.raw?.tags || []),
+                            account_username: myAccount,
                             raw: entry
                         };
                     }
@@ -412,18 +417,21 @@
             // Mise à jour du cache de collection
             if (cardId && title) {
                 const existing = cacheMap.get(cardId) || cacheMap.get(title);
+                const tagIds = tags.map(t => typeof t === 'string' ? t : (t.id || ''));
                 if (existing) {
                     existing.ucId = userCardId || existing.ucId;
                     existing.r = rarity || existing.r;
                     existing.c = category || existing.c;
                     existing.t = title || existing.t;
+                    if (tagIds.length > 0) existing.tags = tagIds;
                 } else {
                     const newEntry = {
                         id: cardId,
                         ucId: userCardId,
                         t: title,
                         r: rarity,
-                        c: category
+                        c: category,
+                        tags: tagIds
                     };
                     window.wmCollectionCache.cards.push(newEntry);
                     cacheMap.set(cardId, newEntry);

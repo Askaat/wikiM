@@ -1966,7 +1966,286 @@
         });
     }
 
+
+    // ============================================================
+    // TRADE HELPER (Création & Réception) - Logique wikiM.user.js
+    // ============================================================
+
+    // --- FONCTIONS COMMUNES ---
+    function getCardValue(title, rarity = null) {
+        if (!title) return null;
+        const cleanTitle = String(title).trim();
+        const data = window.wmPrices ? (window.wmPrices[cleanTitle] || window.wmPrices[title]) : null;
+        if (!data || typeof data !== 'object') return null;
+        if (rarity) {
+            const v = data[rarity];
+            if (typeof v === 'number') return v;
+            if (v && typeof v.average === 'number') return v.average;
+            if (v && typeof v.price === 'number') return v.price;
+        }
+        const vals = Object.values(data)
+            .map(v => typeof v === 'number' ? v : (v && typeof v.average === 'number' ? v.average : (v?.price || null)))
+            .filter(v => typeof v === 'number');
+        return vals.length > 0 ? Math.max(...vals) : null;
+    }
+
+    async function ensurePriceForTrade(cardId, title) {
+        if (!cardId || !title) return;
+        const cleanTitle = String(title).trim();
+        if (window.wmPrices && window.wmPrices[cleanTitle] && window.wmPrices[cleanTitle] !== 'LOADING') return;
+        if (typeof window.fetchPricesBackground === 'function') {
+            window.fetchPricesBackground(cardId, cleanTitle);
+        }
+    }
+
+    // --- LOGIQUE : CRÉATION DE TRADE ---
+    function getOpenTradeModal() {
+        const candidates = document.querySelectorAll('div.fixed.inset-0.z-50, div.fixed.inset-0');
+        for (const el of candidates) {
+            const h = el.querySelector('h2');
+            if (h && /Échanger avec/i.test(h.textContent)) return el;
+        }
+        return null;
+    }
+
+    function getTradeSelectedCards(modal) {
+        // La première grille div.grid.w-full.grid-cols-2 est TOUJOURS la section des cartes sélectionnées
+        const grid = modal.querySelector('div.grid.w-full.grid-cols-2');
+        if (!grid) return [];
+        const cards = grid.querySelectorAll('button.relative');
+        const selected = [];
+        cards.forEach(c => {
+            const cls = c.className || '';
+            if (cls.includes('border-transparent')) return;
+            if (!cls.includes('border-[var(--color-accent)]')) return;
+            const title = c.querySelector('h3')?.textContent?.trim();
+            if (!title) return;
+            const cardData = typeof window.getCardDataFromReact === 'function' ? window.getCardDataFromReact(c) : null;
+            const rarity = cardData?.rarity || (Array.from(c.querySelectorAll('div.absolute, span')).find(el => /^(C|PC|R|SR|UR|L)$/.test(el.textContent.trim()))?.textContent?.trim()) || null;
+            selected.push({ el: c, title, rarity, cardId: cardData?.id || null });
+        });
+        return selected;
+    }
+
+    async function computeTradeHelper() {
+        const modal = getOpenTradeModal();
+        if (!modal) return;
+        const selected = getTradeSelectedCards(modal);
+        const total = selected.length;
+        await Promise.all(selected.map(({ cardId, title }) => ensurePriceForTrade(cardId, title)));
+        let totalValue = 0;
+        let known = 0;
+        selected.forEach(({ title, rarity }) => {
+            const v = getCardValue(title, rarity) ?? getCardValue(title, null);
+            if (v !== null) { totalValue += v; known++; }
+        });
+        updateTradeHelperUI(total, totalValue, known);
+    }
+
+    function updateTradeHelperUI(total, totalValue, known) {
+        const modal = getOpenTradeModal();
+        if (!modal) return;
+        let helper = modal.querySelector('#wm-trade-helper');
+        if (!helper) {
+            helper = document.createElement('div');
+            helper.id = 'wm-trade-helper';
+            const inner = modal.querySelector('div.w-full.max-w-5xl') || modal.firstElementChild;
+            if (!inner) return;
+            const firstChild = inner.firstElementChild;
+            if (firstChild && firstChild.nextSibling) {
+                inner.insertBefore(helper, firstChild.nextSibling);
+            } else {
+                inner.appendChild(helper);
+            }
+        }
+        const activeTab = modal.querySelector('button.border-b-2');
+        let tabLabel = 'Tab actif';
+        if (activeTab) {
+            const firstSpan = activeTab.querySelector('span span') || activeTab;
+            tabLabel = firstSpan.textContent?.trim() || activeTab.textContent?.trim() || 'Tab actif';
+            tabLabel = tabLabel.replace(/\d+$/, '').trim();
+        }
+        const valueDisplay = known === 0
+            ? (total === 0 ? '—' : '⏳')
+            : (known < total ? `≈ ${totalValue} WB (${known}/${total})` : `≈ ${totalValue} WB`);
+        helper.innerHTML = `
+            <div class="wm-th-side">
+                <span class="wm-th-label">${tabLabel}</span>
+                <span class="wm-th-count">${total} carte${total > 1 ? 's' : ''} sélectionnée${total > 1 ? 's' : ''}</span>
+            </div>
+            <div class="wm-th-side" style="text-align: right;">
+                <span class="wm-th-label">Valeur estimée</span>
+                <span class="wm-th-value">${valueDisplay}</span>
+            </div>
+        `;
+    }
+
+    // --- LOGIQUE : RÉCEPTION DE TRADE (Détail de l'échange) ---
+    function getOpenIncomingTradeModal() {
+        const candidates = document.querySelectorAll('div.animate-fade-in-up, div.fixed.inset-0');
+        for (const el of candidates) {
+            const h2 = el.querySelector('h2');
+            if (h2 && /Détail de l'échange/i.test(h2.textContent)) return el;
+        }
+        return null;
+    }
+
+    async function computeIncomingTradeHelper() {
+        const modal = getOpenIncomingTradeModal();
+        if (!modal) return;
+
+        const flexCols = modal.querySelectorAll('div.flex-1.space-y-3');
+        if (flexCols.length < 2) return;
+
+        const themCol = flexCols[0]; // Ce qu'il offre
+        const meCol = flexCols[1];   // Ce que je donne
+
+        const parseCards = (col) => {
+            const cards = [];
+            const els = col.querySelectorAll('div.relative.rounded-2xl.cursor-pointer, div.relative.rounded-2xl.overflow-hidden');
+            els.forEach(cardDiv => {
+                const titleEl = cardDiv.querySelector('h3');
+                if (!titleEl) return;
+                const title = titleEl.textContent.trim();
+
+                const rarityEl = Array.from(cardDiv.querySelectorAll('div.absolute')).find(el => /^(C|PC|R|SR|UR|L)$/.test(el.textContent.trim()));
+                const rarity = rarityEl ? rarityEl.textContent.trim() : null;
+
+                const cardData = typeof window.getCardDataFromReact === 'function' ? window.getCardDataFromReact(cardDiv) : null;
+                const cardId = cardData ? cardData.id : null;
+
+                cards.push({ title, rarity, cardId });
+            });
+            return cards;
+        };
+
+        const themCards = parseCards(themCol);
+        const meCards = parseCards(meCol);
+
+        await Promise.all([...themCards, ...meCards].map(c => ensurePriceForTrade(c.cardId, c.title)));
+
+        const calcTotal = (cards) => {
+            let total = 0; let known = 0;
+            cards.forEach(c => {
+                const v = getCardValue(c.title, c.rarity);
+                if (v !== null) { total += v; known++; }
+            });
+            return { total, known, count: cards.length };
+        };
+
+        const themStats = calcTotal(themCards);
+        const meStats = calcTotal(meCards);
+
+        updateIncomingTradeUI(modal, themStats, meStats);
+    }
+
+    function updateIncomingTradeUI(modal, themStats, meStats) {
+        let helper = modal.querySelector('#wm-incoming-trade-helper');
+        if (!helper) {
+            helper = document.createElement('div');
+            helper.id = 'wm-incoming-trade-helper';
+            helper.style.cssText = 'background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%); border-bottom: 1px solid rgba(99, 102, 241, 0.25); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;';
+
+            const header = modal.firstElementChild;
+            if (header && header.after) {
+                header.after(helper);
+            } else if (header && header.nextSibling) {
+                header.parentNode.insertBefore(helper, header.nextSibling);
+            } else {
+                modal.prepend(helper);
+            }
+        }
+
+        const formatVal = (stats) => {
+            if (stats.count === 0) return '0 WB';
+            if (stats.known === 0) return '⏳';
+            return `${stats.known < stats.count ? '≈ ' : ''}${stats.total} WB`;
+        };
+
+        const valThem = formatVal(themStats);
+        const valMe = formatVal(meStats);
+
+        const diff = themStats.total - meStats.total;
+        const diffColor = diff > 0 ? '#10b981' : (diff < 0 ? '#ef4444' : '#94a3b8');
+        let diffText = diff > 0 ? `+${diff} WB` : `${diff} WB`;
+        if (themStats.known < themStats.count || meStats.known < meStats.count) {
+            diffText = `≈ ${diffText}`;
+        }
+
+        helper.innerHTML = `
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+                <span style="font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;">Valeur Reçue</span>
+                <span style="font-size: 16px; font-weight: 800; color: #10b981; font-family: monospace;">${valThem}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 3px; align-items: center;">
+                <span style="font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;">Bénéfice Net</span>
+                <span style="font-size: 16px; font-weight: 800; color: ${diffColor}; font-family: monospace;">${diffText}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 3px; text-align: right;">
+                <span style="font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;">Valeur Donnée</span>
+                <span style="font-size: 16px; font-weight: 800; color: #ef4444; font-family: monospace;">${valMe}</span>
+            </div>
+        `;
+    }
+
+    // --- SUPER-OBSERVER (Surveille les deux fenêtres simultanément) ---
+    let tradeObserver = null;
+    let tradeModalRef = null;
+    let incomingTradeObserver = null;
+    let incomingTradeModalRef = null;
+
+    setInterval(() => {
+        // 1. Fenêtre de Création
+        const modal = getOpenTradeModal();
+        if (modal) {
+            if (tradeModalRef !== modal) {
+                if (tradeObserver) { tradeObserver.disconnect(); tradeObserver = null; }
+                tradeModalRef = modal;
+                tradeObserver = new MutationObserver(() => {
+                    clearTimeout(window._wmTradeDebounce);
+                    window._wmTradeDebounce = setTimeout(computeTradeHelper, 200);
+                });
+                tradeObserver.observe(modal, { childList: true, subtree: true });
+            }
+            computeTradeHelper();
+        } else {
+            if (tradeObserver) { tradeObserver.disconnect(); tradeObserver = null; }
+            tradeModalRef = null;
+            const h = document.getElementById('wm-trade-helper');
+            if (h) h.remove();
+        }
+
+        // 2. Fenêtre de Réception (Détail de l'échange)
+        const incomingModal = getOpenIncomingTradeModal();
+        if (incomingModal) {
+            if (incomingTradeModalRef !== incomingModal) {
+                if (incomingTradeObserver) { incomingTradeObserver.disconnect(); incomingTradeObserver = null; }
+                incomingTradeModalRef = incomingModal;
+                incomingTradeObserver = new MutationObserver(() => {
+                    clearTimeout(window._wmIncTradeDebounce);
+                    window._wmIncTradeDebounce = setTimeout(computeIncomingTradeHelper, 200);
+                });
+                incomingTradeObserver.observe(incomingModal, { childList: true, subtree: true });
+            }
+            computeIncomingTradeHelper();
+        } else {
+            if (incomingTradeObserver) { incomingTradeObserver.disconnect(); incomingTradeObserver = null; }
+            incomingTradeModalRef = null;
+            const h2 = document.getElementById('wm-incoming-trade-helper');
+            if (h2) h2.remove();
+        }
+    }, 1000);
+
     // --- Exports globaux & inter-modules ---
+    // --- Exports Trade Helper ---
+    window.getOpenTradeModal = WikiM.getOpenTradeModal = getOpenTradeModal;
+    window.getOpenIncomingTradeModal = WikiM.getOpenIncomingTradeModal = getOpenIncomingTradeModal;
+    window.computeTradeHelper = WikiM.computeTradeHelper = computeTradeHelper;
+    window.computeIncomingTradeHelper = WikiM.computeIncomingTradeHelper = computeIncomingTradeHelper;
+    window.getCardValue = WikiM.getCardValue = getCardValue;
+    window.ensurePriceForTrade = WikiM.ensurePriceForTrade = ensurePriceForTrade;
+
+
     window.initSmartTradesUI = WikiM.initSmartTradesUI = initSmartTradesUI;
     window.initTradesTab = WikiM.initTradesTab = initSmartTradesUI;
     window.openSmartTradeModal = WikiM.openSmartTradeModal = openSmartTradeEditorModal;

@@ -131,6 +131,17 @@
         });
     }
 
+    async function idbDelete(storeName, key) {
+        const db = await openWikiMDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+            const req = store.delete(key);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
     async function idbBulkPut(storeName, items) {
         if (!items || items.length === 0) return 0;
         const db = await openWikiMDatabase();
@@ -270,6 +281,7 @@
         getAll: idbGetAll,
         bulkPut: idbBulkPut,
         clear: idbClear,
+        delete: idbDelete,
         stores: STORES,
         migrate: migrateLocalStorageToIndexedDB
     };

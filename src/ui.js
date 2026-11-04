@@ -172,13 +172,22 @@
                 <div>
                     <div class="wm-section-title">Application</div>
 
-                    <div class="wm-pref-row" style="padding:4px 0;">
-                        <label for="wm-tag-mode-page" style="font-size:11px;">📄 Page actuelle uniquement</label>
-                        <input type="checkbox" id="wm-tag-mode-page">
+                    <div style="margin-bottom:8px; display:flex; flex-direction:column; gap:6px; background:rgba(15,23,42,0.4); padding:8px; border-radius:6px; border:1px solid rgba(148,163,184,0.1);">
+                        <label style="display:flex; align-items:center; gap:8px; font-size:11px; cursor:pointer; color:#f1f5f9;">
+                            <input type="radio" name="wm-tag-scope" value="idb" checked>
+                            <span>💾 <b>Base locale IndexedDB</b> <span id="wm-tag-idb-count" style="color:#818cf8; font-weight:700;">(calcul...)</span></span>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:8px; font-size:11px; cursor:pointer; color:#f1f5f9;">
+                            <input type="radio" name="wm-tag-scope" value="page">
+                            <span>📄 <b>Page actuelle uniquement</b> (DOM)</span>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:8px; font-size:11px; cursor:pointer; color:#f1f5f9;">
+                            <input type="radio" name="wm-tag-scope" value="network">
+                            <span>🌐 <b>Re-scan complet</b> (API Réseau, 1-2 min)</span>
+                        </label>
                     </div>
-                    <div id="wm-tag-mode-hint" style="font-size:10px;color:#64748b;font-family:monospace;margin-bottom:8px;">
-                        Mode complet : parcourt toute la collection (long).<br>
-                        Mode page : traite uniquement les cartes affichées.
+                    <div id="wm-tag-mode-hint" style="font-size:10px;color:#94a3b8;font-family:monospace;margin-bottom:8px;line-height:1.4;">
+                        ⚡ <b>Base locale IndexedDB</b> : instantané (1 sec), utilise votre collection déjà scannée.
                     </div>
 
                     <div id="wm-tag-run-summary" style="font-size:11px;font-family:monospace;color:#94a3b8;min-height:40px;background:rgba(2,6,23,0.5);border-radius:6px;padding:8px;margin-bottom:8px;">Prêt.</div>

@@ -772,32 +772,42 @@
     async function wmApplyTagsBatch(pairs) {
         if (!Array.isArray(pairs) || pairs.length === 0) return { ok: true, count: 0 };
 
+        const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
         const normalizedPairs = pairs.map(p => ({
             user_card_id: p.user_card_id || p.userCardId,
             tag_id: p.tag_id || p.tagId
         })).filter(p => p.user_card_id && p.tag_id);
 
-        if (normalizedPairs.length === 0) return { ok: true, count: 0 };
+        // Validation UUID stricte : écarter d'office les formats malformés
+        const invalidPairs = normalizedPairs.filter(p => !UUID_REGEX.test(p.user_card_id) || !UUID_REGEX.test(p.tag_id));
+        if (invalidPairs.length > 0) {
+            console.warn(`[WM-Tags] ⚠️ ${invalidPairs.length} paires invalides (UUID malformé) ignorées d'office.`);
+        }
+        const validPairs = normalizedPairs.filter(p => UUID_REGEX.test(p.user_card_id) && UUID_REGEX.test(p.tag_id));
+
+        if (validPairs.length === 0) return { ok: true, count: 0 };
 
         const BATCH_SIZE = 100;
-        const totalBatches = Math.ceil(normalizedPairs.length / BATCH_SIZE);
+        const totalBatches = Math.ceil(validPairs.length / BATCH_SIZE);
         let successCount = 0;
+        let rejectedCount = 0;
 
         const path = '/rest/v1/user_card_tags?on_conflict=user_card_id%2Ctag_id&columns=%22user_card_id%22%2C%22tag_id%22';
         const extraHeaders = {
             'Prefer': 'resolution=ignore-duplicates, count=exact'
         };
 
-        for (let i = 0; i < totalBatches; i++) {
-            const batch = normalizedPairs.slice(i * BATCH_SIZE, (i + 1) * BATCH_SIZE);
+        // Fonction récursive de bisection en cas d'erreur 403 (RLS violation)
+        async function sendChunkWithBisection(chunk, depth = 0) {
+            if (!chunk || chunk.length === 0) return 0;
             try {
-                await window.supabaseRequestWithRetry('POST', path, batch, {
-                    label: `batch-tags lot ${i + 1}/${totalBatches}`
+                await window.supabaseRequestWithRetry('POST', path, chunk, {
+                    label: `batch-tags (${chunk.length} paires)`
                 }, extraHeaders);
 
-                successCount += batch.length;
-
-                for (const { user_card_id, tag_id } of batch) {
+                // Mise à jour du cache local des tags pour toutes les cartes du lot réussi
+                for (const { user_card_id, tag_id } of chunk) {
                     if (window.wmUserCardTagsCache) {
                         if (!window.wmUserCardTagsCache.has(user_card_id)) {
                             window.wmUserCardTagsCache.set(user_card_id, new Set());
@@ -805,17 +815,53 @@
                         window.wmUserCardTagsCache.get(user_card_id).add(tag_id);
                     }
                 }
+                return chunk.length;
             } catch (e) {
-                console.error(`[WM-Tags] ❌ Erreur lot ${i + 1} application tags :`, e);
-                throw e;
-            }
+                const msg = String(e.message || '');
+                const is403 = msg.includes('403') || msg.includes('42501');
 
-            if (i < totalBatches - 1) {
-                await new Promise(r => setTimeout(r, 100));
+                if (is403) {
+                    // Si le lot ne contient qu'une seule carte : on a trouvé le coupable exact !
+                    if (chunk.length === 1) {
+                        rejectedCount++;
+                        console.warn('[WM-Tags] ⚠️ 1 carte rejetée par RLS (vendue, alt ou non possédée) :', chunk[0]);
+                        return 0; // Ignorée proprement sans bloquer
+                    }
+
+                    // Bisection : scission en 2 demi-lots pour sauver toutes les cartes saines
+                    const mid = Math.floor(chunk.length / 2);
+                    const left = chunk.slice(0, mid);
+                    const right = chunk.slice(mid);
+
+                    if (depth === 0) {
+                        console.warn(`[WM-Tags] ⚡ Bisection lot de ${chunk.length} paires -> isolation des cartes invalides...`);
+                    }
+
+                    const resLeft = await sendChunkWithBisection(left, depth + 1);
+                    const resRight = await sendChunkWithBisection(right, depth + 1);
+                    return resLeft + resRight;
+                }
+
+                // Autre erreur fatale (réseau, auth 401...)
+                throw e;
             }
         }
 
-        return { ok: true, count: successCount };
+        for (let i = 0; i < totalBatches; i++) {
+            const batch = validPairs.slice(i * BATCH_SIZE, (i + 1) * BATCH_SIZE);
+            const batchSuccess = await sendChunkWithBisection(batch);
+            successCount += batchSuccess;
+
+            if (i < totalBatches - 1) {
+                await new Promise(r => setTimeout(r, 80));
+            }
+        }
+
+        if (rejectedCount > 0) {
+            console.log(`[WM-Tags] ℹ️ Lot terminé : ${successCount} tags appliqués, ${rejectedCount} cartes obsolètes ignorées.`);
+        }
+
+        return { ok: true, count: successCount, rejected: rejectedCount };
     }
 
     async function wmRemoveTagsBatch(pairs) {
@@ -986,9 +1032,17 @@
     }
 
     function getFlatRules() {
+        const validTagIds = new Set((window.wmTagsCache || []).map(t => t.id));
         return getTagGroups()
             .flatMap(g => g.rules || [])
-            .filter(r => r.enabled !== false && r.tagId && r.tagId !== '');
+            .filter(r => {
+                if (r.enabled === false || !r.tagId) return false;
+                if (validTagIds.size > 0 && !validTagIds.has(r.tagId)) {
+                    console.warn(`[WM-Tags] ⚠️ Règle ignorée : l'étiquette (tagId: ${r.tagId}) n'existe pas sur ce compte.`);
+                    return false;
+                }
+                return true;
+            });
     }
 
     const WM_RULE_FIELDS = {
@@ -1832,26 +1886,51 @@
             });
         }
 
-        const modePage = document.getElementById('wm-tag-mode-page');
         const modeHint = document.getElementById('wm-tag-mode-hint');
-        if (modePage && !modePage._wmBound) {
-            modePage._wmBound = true;
-            const saved = localStorage.getItem('wmTagModePage') === '1';
-            modePage.checked = saved;
-            updateModeHint();
-            modePage.addEventListener('change', () => {
-                localStorage.setItem('wmTagModePage', modePage.checked ? '1' : '0');
-                updateModeHint();
-            });
-        }
-        function updateModeHint() {
-            if (!modeHint || !modePage) return;
-            if (modePage.checked) {
-                modeHint.innerHTML = '⚡ Mode page : traite uniquement les cartes affichées dans le DOM.<br>Rapide, mais ne touche pas au reste.';
+        const scopeRadios = document.querySelectorAll('input[name="wm-tag-scope"]');
+        const savedScope = localStorage.getItem('wmTagScope') || (localStorage.getItem('wmTagModePage') === '1' ? 'page' : 'idb');
+
+        scopeRadios.forEach(radio => {
+            if (radio.value === savedScope) radio.checked = true;
+            if (!radio._wmBound) {
+                radio._wmBound = true;
+                radio.addEventListener('change', () => {
+                    localStorage.setItem('wmTagScope', radio.value);
+                    updateModeHint();
+                });
+            }
+        });
+
+        function refreshIdbCount() {
+            const countEl = document.getElementById('wm-tag-idb-count');
+            if (!countEl) return;
+            if (window.wmIDB && typeof window.wmIDB.count === 'function') {
+                window.wmIDB.count(window.wmIDB.stores.COLLECTION).then(c => {
+                    countEl.textContent = `(${c} cartes)`;
+                }).catch(() => {
+                    const fallbackCount = window.wmCollectionCache?.cards?.length || 0;
+                    countEl.textContent = `(${fallbackCount} cartes)`;
+                });
             } else {
-                modeHint.innerHTML = 'Mode complet : parcourt toute la collection (long).<br>Mode page : traite uniquement les cartes affichées.';
+                const fallbackCount = window.wmCollectionCache?.cards?.length || 0;
+                countEl.textContent = `(${fallbackCount} cartes)`;
             }
         }
+        refreshIdbCount();
+        window.wmRefreshIdbTagCount = refreshIdbCount;
+
+        function updateModeHint() {
+            if (!modeHint) return;
+            const currentScope = document.querySelector('input[name="wm-tag-scope"]:checked')?.value || 'idb';
+            if (currentScope === 'idb') {
+                modeHint.innerHTML = '⚡ <b>Base locale IndexedDB</b> : instantané (1 sec), utilise votre collection déjà scannée.';
+            } else if (currentScope === 'page') {
+                modeHint.innerHTML = '📄 <b>Page actuelle</b> : traite uniquement les cartes affichées dans le DOM.';
+            } else {
+                modeHint.innerHTML = '🌐 <b>Re-scan complet</b> : télécharge toute la collection depuis l\'API Wiki-Masters (1 à 2 min).';
+            }
+        }
+        updateModeHint();
         window.updateModeHint = updateModeHint;
         window.WikiM.updateModeHint = updateModeHint;
     }
@@ -3366,9 +3445,8 @@
         const applyBtn = document.getElementById('wm-tag-apply-btn');
         const pauseBtn = document.getElementById('wm-tag-pause-btn');
         const cancelBtn = document.getElementById('wm-tag-cancel-btn');
-        const modePage = document.getElementById('wm-tag-mode-page');
-
-        const mode = modePage?.checked ? 'page' : 'full';
+        const selectedRadio = document.querySelector('input[name="wm-tag-scope"]:checked');
+        const mode = selectedRadio ? selectedRadio.value : (localStorage.getItem('wmTagScope') || 'idb');
 
         st.running = true;
         st.paused = false;
@@ -3386,13 +3464,14 @@
         cancelBtn.style.display = 'block';
         pauseBtn.textContent = '⏸️ Pause';
 
-        window.logToPanel(`🔍 Prévisualisation (mode ${mode === 'page' ? 'page actuelle' : 'complet'})...`);
+        const modeLabels = { 'idb': 'base locale IndexedDB', 'page': 'page actuelle', 'network': 're-scan réseau complet' };
+        window.logToPanel(`🔍 Prévisualisation (mode ${modeLabels[mode] || mode})...`);
 
         try {
             st.phase = 'loading-collection';
             renderScanProgress();
 
-            let cards;
+            let cards = [];
             if (mode === 'page') {
                 st.progress.text = 'Lecture du DOM...';
                 renderScanProgress();
@@ -3407,6 +3486,80 @@
                     return;
                 }
                 window.logToPanel(`📄 ${cards.length} cartes visibles`);
+            } else if (mode === 'idb') {
+                st.progress.text = 'Lecture depuis IndexedDB...';
+                renderScanProgress();
+
+                let idbCards = [];
+                if (window.wmIDB && typeof window.wmIDB.getAll === 'function') {
+                    try {
+                        idbCards = await window.wmIDB.getAll(window.wmIDB.stores.COLLECTION);
+                    } catch(e) {}
+                }
+
+                // Repli sur wmCollectionCache.cards si IndexedDB vide
+                if ((!idbCards || idbCards.length === 0) && window.wmCollectionCache?.cards?.length > 0) {
+                    idbCards = window.wmCollectionCache.cards;
+                }
+
+                if (!idbCards || idbCards.length === 0) {
+                    window.logToPanel('❌ Aucune carte trouvée en base IndexedDB. Effectuez d\'abord un scan dans le Hub ou choisissez Re-scan Réseau.');
+                    st.running = false;
+                    restoreScanUI();
+                    return;
+                }
+
+                const currentUsername = (window.wmUsername || localStorage.getItem('wmMyUsername') || '').toLowerCase().trim();
+                let accountCards = idbCards;
+                if (currentUsername) {
+                    accountCards = idbCards.filter(c => {
+                        const acc = (c.account_username || '').toLowerCase().trim();
+                        return !acc || acc === currentUsername;
+                    });
+                }
+
+                cards = accountCards.map(item => {
+                    const uId = item.userCardId || item.ucId;
+                    const cId = item.card_id || (item.raw && (item.raw.card_id || item.raw.id)) || item.id;
+                    const title = item.title || item.t || '';
+                    const rarity = item.rarity || item.r || 'C';
+                    const category = item.category || item.c || '';
+                    const desc = item.summary || item.description || item.extract || category;
+
+                    // Sécurité : ignorer les cartes sans exemplaire physique valide ou si userCardId == cardId
+                    if (!uId || (cId && uId === cId)) {
+                        return null;
+                    }
+
+                    let existingTags = null;
+                    if (Array.isArray(item.tags)) {
+                        existingTags = new Set(item.tags.map(t => typeof t === 'string' ? t : (t.id || t)));
+                    }
+
+                    return {
+                        id: cId || uId,
+                        userCardId: uId,
+                        title: title,
+                        rarity: rarity,
+                        category: category,
+                        summary: desc,
+                        description: desc,
+                        existingTags: existingTags
+                    };
+                }).filter(Boolean);
+
+                // DIAGNOSTIC : Inspecte 5 exemples pour vérifier que userCardId != card_id
+                const _diagSample = cards.slice(0, 5);
+                console.group('[WM-DIAG] Échantillon IDB (vérif userCardId vs card_id)');
+                _diagSample.forEach((c, i) => {
+                    const ok = c.userCardId && c.userCardId !== c.id;
+                    console.log(`Carte ${i+1}: "${c.title}" | id(card_id)="${c.id}" | userCardId="${c.userCardId}" | ${ok ? '✅' : '⚠️ SUSPECT'}`);
+                });
+                const _missing = cards.filter(c => !c.userCardId).length;
+                const _equalId  = cards.filter(c => c.userCardId && c.userCardId === c.id).length;
+                console.log(`Total: ${cards.length} | Sans userCardId: ${_missing} | userCardId==card_id: ${_equalId}`);
+                console.groupEnd();
+                window.logToPanel(`💾 ${cards.length} cartes chargées depuis IndexedDB.`);
             } else {
                 window.wmScanState.cancelled = false;
                 cards = await window.fetchAllCollectionCards(txt => {
@@ -3414,8 +3567,74 @@
                     renderScanProgress();
                 });
                 if (st.cancelled) throw new Error('cancelled');
-                window.logToPanel(`📦 ${cards.length} cartes récupérées`);
+                window.logToPanel(`📦 ${cards.length} cartes récupérées via réseau`);
             }
+
+            // ── Résolution des user_card_id physiques via Supabase ─────────────────────
+            // /api/my-collection et l'IDB peuvent stocker des card_id (ID article)
+            // au lieu des user_card_id (UUID exemplaire Supabase). On les résout ici.
+            {
+                const userId = window.wmUserId || (window.wmAuth && window.wmAuth.userId);
+                if (userId && typeof window.supabaseRequestWithRetry === 'function') {
+                    st.phase = 'resolving-ids';
+                    st.progress.text = 'Résolution des IDs physiques via Supabase...';
+                    renderScanProgress();
+                    window.logToPanel('🔍 Résolution user_card_id via Supabase...');
+
+                    try {
+                        // Récupère TOUS les exemplaires physiques du compte courant
+                        const PAGE_SB = 1000;
+                        let sbPage = 0;
+                        const cardIdToUserCardIds = new Map(); // card_id → [user_card_id, ...]
+                        while (true) {
+                            if (st.cancelled) throw new Error('cancelled');
+                            const sbCards = await window.supabaseRequestWithRetry(
+                                'GET',
+                                `/rest/v1/user_cards?select=id,card_id&user_id=eq.${userId}&limit=${PAGE_SB}&offset=${sbPage * PAGE_SB}`
+                            );
+                            if (!Array.isArray(sbCards) || sbCards.length === 0) break;
+                            for (const sc of sbCards) {
+                                if (!sc.id || !sc.card_id) continue;
+                                if (!cardIdToUserCardIds.has(sc.card_id)) {
+                                    cardIdToUserCardIds.set(sc.card_id, []);
+                                }
+                                cardIdToUserCardIds.get(sc.card_id).push(sc.id);
+                            }
+                            if (sbCards.length < PAGE_SB) break;
+                            sbPage++;
+                        }
+                        const totalPhysical = [...cardIdToUserCardIds.values()].flat().length;
+                        window.logToPanel(`✅ ${cardIdToUserCardIds.size} cartes uniques résolues (${totalPhysical} exemplaires physiques)`);
+
+                        // Reconstruire cards avec les vrais user_card_id
+                        // Si une carte a N exemplaires, on crée N entrées (une par exemplaire)
+                        const resolvedCards = [];
+                        for (const card of cards) {
+                            const cId = card.id; // card_id (article Wikipedia)
+                            const physicalIds = cardIdToUserCardIds.get(cId);
+                            if (physicalIds && physicalIds.length > 0) {
+                                for (const ucId of physicalIds) {
+                                    resolvedCards.push({ ...card, userCardId: ucId });
+                                }
+                            } else {
+                                // Carte introuvable côté Supabase → ignorée
+                                console.warn(`[WM-Tags] ⚠️ card_id "${cId}" (${card.title}) introuvable dans user_cards → ignorée`);
+                            }
+                        }
+                        const before = cards.length;
+                        cards = resolvedCards;
+                        window.logToPanel(`📋 ${before} articles → ${cards.length} exemplaires physiques valides`);
+                    } catch (resolveErr) {
+                        if (resolveErr.message === 'cancelled') throw resolveErr;
+                        console.warn('[WM-Tags] ⚠️ Résolution Supabase échouée, IDs IDB conservés:', resolveErr);
+                        window.logToPanel('⚠️ Résolution Supabase impossible, IDs IDB conservés (risque de 403)');
+                    }
+                } else {
+                    console.warn('[WM-Tags] ⚠️ userId ou supabaseRequestWithRetry indisponible, résolution ignorée');
+                    window.logToPanel('⚠️ userId non trouvé, résolution Supabase impossible');
+                }
+            }
+            // ───────────────────────────────────────────────────────────────────────
 
             if (!(await waitIfPaused())) throw new Error('cancelled');
 
@@ -3447,6 +3666,37 @@
             st.phase = 'checking';
             st.progress = { current: 0, total: cardsWithDesired.length, text: '' };
             renderScanProgress();
+
+            // Pré-chargement optimisé par lot des tags existants pour les cartes ciblées
+            const idsNeedingTags = cardsWithDesired
+                .filter(c => !(c.existingTags instanceof Set) && !(window.wmUserCardTagsCache && window.wmUserCardTagsCache.has(c.userCardId)))
+                .map(c => c.userCardId)
+                .filter(Boolean);
+
+            if (idsNeedingTags.length > 0) {
+                st.progress.text = `Vérification des tags (${idsNeedingTags.length} cartes)...`;
+                renderScanProgress();
+                const CHUNK_SIZE = 50;
+                for (let k = 0; k < idsNeedingTags.length; k += CHUNK_SIZE) {
+                    if (st.cancelled) break;
+                    const chunk = idsNeedingTags.slice(k, k + CHUNK_SIZE);
+                    try {
+                        const rows = await window.supabaseRequestWithRetry('GET',
+                            `/rest/v1/user_card_tags?select=user_card_id,tag_id&user_card_id=in.(${chunk.join(',')})`);
+                        const map = new Map();
+                        chunk.forEach(id => map.set(id, new Set()));
+                        (rows || []).forEach(r => {
+                            if (map.has(r.user_card_id)) map.get(r.user_card_id).add(r.tag_id);
+                        });
+                        map.forEach((tagSet, uId) => {
+                            if (!window.wmUserCardTagsCache) window.wmUserCardTagsCache = new Map();
+                            window.wmUserCardTagsCache.set(uId, tagSet);
+                        });
+                    } catch(e) {
+                        console.warn('[WM-Tags] Note sur pré-chargement tags lot:', e);
+                    }
+                }
+            }
 
             const toAdd = [];
             const toRemove = [];

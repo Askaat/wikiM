@@ -1090,6 +1090,10 @@
                         💰 Prix auto
                     </label>
 
+                    <button type="button" id="wm-bo-saved-sessions-btn" style="background:#1e293b;border:1px solid #475569;color:#cbd5e1;border-radius:6px;font-size:11px;font-weight:700;padding:6px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s ease;" title="Consulter et réouvrir les sessions de tirage sauvegardées">
+                        📂 Tirages sauvegardés <span id="wm-bo-saved-count-badge" style="background:#4f46e5;color:#fff;border-radius:10px;padding:1px 6px;font-size:10px;display:none;font-weight:800;">0</span>
+                    </button>
+
                     <button type="button" id="wm-bo-start-btn" class="wm-bo-btn-main">
                         ⚡ Ouvrir tous les paquets (0)
                     </button>
@@ -1137,11 +1141,33 @@
                 }
             });
 
-            maxBtn.addEventListener('click', () => {
-                if (openerState.isRunning) return;
-                qtyInput.value = String(Math.max(1, openerState.availablePacks));
-                qtyInput.dispatchEvent(new Event('input'));
+            maxBtn.addEventListener('click', async () => {
+                if (openerState.isRunning || openerState.isStarting) return;
+                maxBtn.disabled = true;
+                const origText = maxBtn.textContent;
+                maxBtn.textContent = '⏳';
+                try {
+                    const count = await fetchAvailablePacks(true);
+                    if (typeof count === 'number') {
+                        updateBulkOpenerUI(count);
+                        qtyInput.value = String(Math.max(1, count));
+                        qtyInput.dispatchEvent(new Event('input'));
+                    }
+                } catch (e) {
+                    console.warn('[WM-BulkOpener] Échec actualisation MAX packs via RPC:', e);
+                } finally {
+                    maxBtn.disabled = false;
+                    maxBtn.textContent = origText;
+                }
             });
+
+            const savedSessionsBtn = bar.querySelector('#wm-bo-saved-sessions-btn');
+            if (savedSessionsBtn) {
+                savedSessionsBtn.addEventListener('click', () => {
+                    openSavedBulkSessionsModal();
+                });
+                updateSavedSessionsButtonBadge();
+            }
 
             const boPricesToggle = bar.querySelector('#wm-bo-toggle-prices');
             if (boPricesToggle) {
@@ -1751,7 +1777,10 @@
                         <span id="wm-bo-footer-stats" style="font-size:12px;color:#94a3b8;font-family:monospace;"></span>
                         <span id="wm-bo-price-sync-indicator" style="font-size:11px;color:#38bdf8;"></span>
                     </div>
-                    <div style="display:flex;gap:10px;">
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <button type="button" id="wm-bo-save-session-btn" style="background:rgba(99,102,241,0.25);border:1px solid rgba(99,102,241,0.6);color:#c7d2fe;border-radius:6px;padding:8px 16px;font-weight:700;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s ease;" title="Enregistrer ce tirage pour le réouvrir, le trier ou tagger les cartes plus tard">
+                            💾 Sauvegarder ce tirage
+                        </button>
                         <button type="button" id="wm-bo-close-btn" class="wm-bo-btn-main" style="background:#334155;box-shadow:none;padding:8px 20px;">
                             Fermer le récapitulatif
                         </button>
@@ -2349,6 +2378,29 @@
         };
         document.addEventListener('keydown', onEscKey);
 
+        const saveSessionBtn = overlay.querySelector('#wm-bo-save-session-btn');
+        if (saveSessionBtn) {
+            saveSessionBtn.addEventListener('click', async () => {
+                saveSessionBtn.disabled = true;
+                const oldText = saveSessionBtn.textContent;
+                saveSessionBtn.textContent = '⏳ Sauvegarde en cours...';
+                try {
+                    await saveBulkSession(pulledEntries);
+                    saveSessionBtn.textContent = '✅ Tirage sauvegardé !';
+                    saveSessionBtn.style.background = 'rgba(16,185,129,0.25)';
+                    saveSessionBtn.style.borderColor = 'rgba(16,185,129,0.6)';
+                    saveSessionBtn.style.color = '#6ee7b7';
+                    if (typeof window.logToPanel === 'function') {
+                        window.logToPanel(`💾 Tirage (${pulledEntries.length} cartes) sauvegardé avec succès`);
+                    }
+                } catch (e) {
+                    console.error('[WM-BulkOpener] Erreur lors de la sauvegarde du tirage:', e);
+                    saveSessionBtn.disabled = false;
+                    saveSessionBtn.textContent = '⚠️ Erreur de sauvegarde';
+                }
+            });
+        }
+
         overlay.querySelector('#wm-bo-close-btn').addEventListener('click', cleanupAndCloseModal);
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay) cleanupAndCloseModal();
@@ -2358,8 +2410,267 @@
         renderCardsList();
     }
 
+
     // ============================================================
-    // 6. OBSERVATEUR DOM & INITIALISATION AUTOMATIQUE SUR /pulls
+    // 6. GESTION DES SESSIONS DE TIRAGE SAUVEGARDÉES (SAVE / OPEN / DELETE)
+    // ============================================================
+    const SAVED_SESSIONS_KEY = 'wm_saved_bulk_sessions';
+
+    function serializePulledEntries(entries) {
+        return (entries || []).map(e => ({
+            ...e,
+            suggestedTags: Array.from(e.suggestedTags || []),
+            removedAutoTags: Array.from(e.removedAutoTags || []),
+            appliedTags: Array.from(e.appliedTags || []),
+            evalCardObj: e.evalCardObj || null
+        }));
+    }
+
+    function deserializePulledEntries(rawEntries) {
+        return (rawEntries || []).map(e => ({
+            ...e,
+            suggestedTags: new Set(e.suggestedTags || []),
+            removedAutoTags: new Set(e.removedAutoTags || []),
+            appliedTags: new Set(e.appliedTags || []),
+            evalCardObj: e.evalCardObj || null
+        }));
+    }
+
+    async function getSavedBulkSessions() {
+        try {
+            if (window.wmIDB && typeof window.wmIDB.get === 'function') {
+                const res = await window.wmIDB.get(window.wmIDB.stores.KEY_VAL, SAVED_SESSIONS_KEY);
+                if (Array.isArray(res)) return res;
+            }
+        } catch (e) {
+            console.warn('[WM-BulkOpener] Lecture IDB saved sessions impossible:', e.message);
+        }
+        try {
+            const raw = localStorage.getItem(SAVED_SESSIONS_KEY);
+            return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    async function saveBulkSession(pulledEntries, label = '') {
+        if (!Array.isArray(pulledEntries) || pulledEntries.length === 0) return null;
+        const sessions = await getSavedBulkSessions();
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' à ' +
+                        now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+        const counts = { L: 0, UR: 0, SR: 0, R: 0, PC: 0, C: 0 };
+        pulledEntries.forEach(e => {
+            if (counts[e.rarity] !== undefined) counts[e.rarity]++;
+            else counts.C++;
+        });
+
+        const sessionObj = {
+            id: 'bulk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            createdAt: Date.now(),
+            dateStr: dateStr,
+            label: label || `Tirage du ${dateStr}`,
+            totalCards: pulledEntries.length,
+            rarityCounts: counts,
+            entries: serializePulledEntries(pulledEntries)
+        };
+
+        sessions.unshift(sessionObj);
+        if (sessions.length > 25) sessions.pop(); // Conserve les 25 sessions les plus récentes
+
+        try {
+            if (window.wmIDB && typeof window.wmIDB.put === 'function') {
+                await window.wmIDB.put(window.wmIDB.stores.KEY_VAL, { key: SAVED_SESSIONS_KEY, value: sessions });
+            }
+        } catch (e) {
+            console.warn('[WM-BulkOpener] Erreur écriture IDB session:', e.message);
+        }
+        try {
+            localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(sessions));
+        } catch (e) {}
+
+        updateSavedSessionsButtonBadge();
+        return sessionObj;
+    }
+
+    async function deleteSavedBulkSession(sessionId) {
+        let sessions = await getSavedBulkSessions();
+        sessions = sessions.filter(s => s.id !== sessionId);
+        try {
+            if (window.wmIDB && typeof window.wmIDB.put === 'function') {
+                await window.wmIDB.put(window.wmIDB.stores.KEY_VAL, { key: SAVED_SESSIONS_KEY, value: sessions });
+            }
+        } catch (e) {}
+        try {
+            localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify(sessions));
+        } catch (e) {}
+        updateSavedSessionsButtonBadge();
+        return sessions;
+    }
+
+    async function clearAllSavedBulkSessions() {
+        try {
+            if (window.wmIDB && typeof window.wmIDB.put === 'function') {
+                await window.wmIDB.put(window.wmIDB.stores.KEY_VAL, { key: SAVED_SESSIONS_KEY, value: [] });
+            }
+        } catch (e) {}
+        try {
+            localStorage.setItem(SAVED_SESSIONS_KEY, JSON.stringify([]));
+        } catch (e) {}
+        updateSavedSessionsButtonBadge();
+    }
+
+    async function updateSavedSessionsButtonBadge() {
+        const badge = document.getElementById('wm-bo-saved-count-badge');
+        if (!badge) return;
+        try {
+            const sessions = await getSavedBulkSessions();
+            if (sessions.length > 0) {
+                badge.textContent = String(sessions.length);
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        } catch (e) {}
+    }
+
+    /**
+     * Ouvre la modale de gestion des sessions de tirage sauvegardées
+     */
+    async function openSavedBulkSessionsModal() {
+        ensureBulkOpenerStyles();
+
+        const existingModal = document.getElementById('wm-bo-saved-sessions-overlay');
+        if (existingModal) existingModal.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'wm-bo-saved-sessions-overlay';
+        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(6px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+
+        overlay.innerHTML = `
+            <div style="background:#0f172a;border:1px solid rgba(99,102,241,0.45);border-radius:16px;width:95vw;max-width:760px;max-height:85vh;display:flex;flex-direction:column;color:#f8fafc;box-shadow:0 25px 60px -15px rgba(0,0,0,0.9),0 0 35px rgba(99,102,241,0.2);overflow:hidden;">
+                <!-- Header -->
+                <div style="padding:16px 20px;background:rgba(15,23,42,0.98);border-bottom:1px solid rgba(148,163,184,0.15);display:flex;justify-content:space-between;align-items:center;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span style="font-size:22px;">📂</span>
+                        <div>
+                            <h3 style="margin:0;font-size:16px;font-weight:800;color:#f8fafc;">Tirages de paquets sauvegardés</h3>
+                            <span style="font-size:11px;color:#94a3b8;">Consultez, rouvrez ou supprimez vos sessions de tirage bulk précédentes.</span>
+                        </div>
+                    </div>
+                    <button type="button" id="wm-bo-saved-close-x" style="background:transparent;border:none;color:#94a3b8;font-size:20px;cursor:pointer;padding:4px 8px;border-radius:6px;">✕</button>
+                </div>
+
+                <!-- Body / Sessions List -->
+                <div id="wm-bo-saved-list" style="padding:16px 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;">
+                    <div style="text-align:center;padding:30px;color:#94a3b8;font-size:13px;">Chargement des tirages...</div>
+                </div>
+
+                <!-- Footer -->
+                <div style="padding:12px 20px;background:rgba(15,23,42,0.95);border-top:1px solid rgba(148,163,184,0.15);display:flex;justify-content:space-between;align-items:center;">
+                    <button type="button" id="wm-bo-saved-clear-all" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;border-radius:6px;font-size:11px;font-weight:700;padding:6px 12px;cursor:pointer;">
+                        🗑️ Supprimer tout
+                    </button>
+                    <button type="button" id="wm-bo-saved-close-btn" style="background:#334155;border:none;color:#f8fafc;border-radius:6px;font-size:12px;font-weight:700;padding:7px 18px;cursor:pointer;">
+                        Fermer
+                    </button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+
+        const listContainer = overlay.querySelector('#wm-bo-saved-list');
+        const closeBtn = overlay.querySelector('#wm-bo-saved-close-btn');
+        const closeX = overlay.querySelector('#wm-bo-saved-close-x');
+        const clearAllBtn = overlay.querySelector('#wm-bo-saved-clear-all');
+
+        const closeModal = () => { overlay.remove(); };
+        closeBtn.addEventListener('click', closeModal);
+        closeX.addEventListener('click', closeModal);
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+
+        async function renderList() {
+            const sessions = await getSavedBulkSessions();
+            if (sessions.length === 0) {
+                listContainer.innerHTML = `
+                    <div style="text-align:center;padding:40px 20px;color:#94a3b8;">
+                        <span style="font-size:32px;display:block;margin-bottom:8px;">📦</span>
+                        <div style="font-size:14px;font-weight:700;color:#cbd5e1;">Aucun tirage sauvegardé</div>
+                        <div style="font-size:12px;margin-top:4px;">Après avoir ouvert des paquets, cliquez sur « 💾 Sauvegarder ce tirage » dans le récapitulatif pour le stocker ici.</div>
+                    </div>
+                `;
+                clearAllBtn.style.display = 'none';
+                return;
+            }
+
+            clearAllBtn.style.display = 'inline-block';
+            listContainer.innerHTML = '';
+
+            sessions.forEach(session => {
+                const item = document.createElement('div');
+                item.style.cssText = 'background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;transition:all 0.15s ease;';
+
+                // Pills raretés
+                const rarityHtml = ['L', 'UR', 'SR', 'R', 'PC', 'C']
+                    .filter(r => (session.rarityCounts && session.rarityCounts[r] > 0))
+                    .map(r => {
+                        const cfg = RARITY_CONFIG[r] || { bg: '#475569', text: '#fff', label: r };
+                        return `<span style="background:${cfg.bg};color:${cfg.text};padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;">${cfg.label}: ${session.rarityCounts[r]}</span>`;
+                    }).join(' ');
+
+                item.innerHTML = `
+                    <div style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span style="font-weight:800;font-size:13px;color:#f8fafc;">${session.label || 'Tirage'}</span>
+                            <span style="font-size:11px;color:#818cf8;background:rgba(99,102,241,0.15);padding:1px 7px;border-radius:4px;font-weight:700;">${session.totalCards} cartes</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            ${rarityHtml}
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+                        <button type="button" class="wm-bo-resume-session-btn" style="background:#4f46e5;border:none;color:#fff;border-radius:6px;font-size:11px;font-weight:800;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+                            ▶️ Réouvrir
+                        </button>
+                        <button type="button" class="wm-bo-delete-session-btn" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;border-radius:6px;font-size:11px;font-weight:700;padding:6px 10px;cursor:pointer;" title="Supprimer ce tirage">
+                            🗑️
+                        </button>
+                    </div>
+                `;
+
+                // Réouvrir le tirage dans la modale principale
+                item.querySelector('.wm-bo-resume-session-btn').addEventListener('click', () => {
+                    closeModal();
+                    const restoredEntries = deserializePulledEntries(session.entries);
+                    openBulkPullSummaryModal(restoredEntries);
+                });
+
+                // Supprimer ce tirage
+                item.querySelector('.wm-bo-delete-session-btn').addEventListener('click', async () => {
+                    if (confirm(`Supprimer définitivement le tirage du ${session.dateStr} (${session.totalCards} cartes) ?`)) {
+                        await deleteSavedBulkSession(session.id);
+                        await renderList();
+                    }
+                });
+
+                listContainer.appendChild(item);
+            });
+        }
+
+        clearAllBtn.addEventListener('click', async () => {
+            if (confirm("Supprimer TOUS les tirages sauvegardés ? Cette action est irréversible.")) {
+                await clearAllSavedBulkSessions();
+                await renderList();
+            }
+        });
+
+        await renderList();
+    }
+
+    // ============================================================
+    // 7. OBSERVATEUR DOM & INITIALISATION AUTOMATIQUE SUR /pulls
     // ============================================================
     let domObserver = null;
 
@@ -2403,5 +2714,8 @@
     window.initBulkPackOpener = WikiM.initBulkPackOpener = initBulkPackOpener;
     window.startBulkPackOpening = WikiM.startBulkPackOpening = startBulkPackOpening;
     window.openBulkPullSummaryModal = WikiM.openBulkPullSummaryModal = openBulkPullSummaryModal;
+    window.openSavedBulkSessionsModal = WikiM.openSavedBulkSessionsModal = openSavedBulkSessionsModal;
+    window.saveBulkSession = WikiM.saveBulkSession = saveBulkSession;
+    window.getSavedBulkSessions = WikiM.getSavedBulkSessions = getSavedBulkSessions;
 
 })(typeof unsafeWindow !== 'undefined' ? unsafeWindow : window, window.WikiM = window.WikiM || {});
