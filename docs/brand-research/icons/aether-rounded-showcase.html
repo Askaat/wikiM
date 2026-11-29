@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AETHER — Identité Finale : Tous Angles Arrondis & H01 Confirmé</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #000000;
+      --card-bg: #07090e;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-orange: #ea580c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      padding-bottom: 120px;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .badge-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 18px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 40%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p.lead {
+      color: var(--text-muted);
+      font-size: 16px;
+      max-width: 780px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+    
+    .zoom-banner {
+      background: #000000;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 48px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .zoom-banner img {
+      max-width: 240px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .zoom-text {
+      flex: 1;
+      min-width: 280px;
+    }
+    .zoom-text h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+      color: #ffffff;
+    }
+    .zoom-text p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .grid-props {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(580px, 1fr));
+      gap: 32px;
+      margin-bottom: 48px;
+    }
+    @media (max-width: 640px) {
+      .grid-props { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      transition: all 0.2s ease;
+    }
+    .card.highlight {
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.1);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-cyan);
+    }
+    .preview-box {
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .preview-box img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+    }
+    .lockup-preview {
+      width: 100%;
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .lockup-preview img {
+      max-width: 320px;
+      height: auto;
+      border-radius: 8px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: auto;
+    }
+    .btn {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 10px;
+      text-align: center;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn.primary {
+      background: #ffffff;
+      color: #000000;
+    }
+    .btn.primary:hover {
+      background: var(--accent-cyan);
+      transform: translateY(-2px);
+    }
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+    .btn.secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge-top">🪐 Design System AETHER — Version Finale</div>
+      <h1>Tous les Angles Arrondis & Correction Chirurgicale du R</h1>
+      <p class="lead">Le H retient la Proposition 01 validée (Pilule Flottante Aérodynamique). La « ligne de modification » et le ressaut du R sont intégralement résolus par reconstruction continue. Tous les angles de toutes les lettres bénéficient d'un traitement en congés arrondis.</p>
+    </header>
+
+    <!-- BANNER INSPECTION R SANS SEAM -->
+    <div class="zoom-banner">
+      <img src="er_check_R5_medium_rounded.png" alt="Zoom ER Sans Seam">
+      <div class="zoom-text">
+        <h3>🔍 Inspection du R & du E (Zoom Haute Résolution)</h3>
+        <p>• <strong>Élimination de la ligne</strong> : L'arête droite du fût vertical est désormais continue sans aucun saut de niveau ni artefact.<br>
+        • <strong>Congé arrondi intérieur</strong> : La boucle supérieure s'enroule vers la jambe en un arc continu parabolique parfaitement lisse.<br>
+        • <strong>Tous les angles adoucis</strong> : Les coins extérieurs et intérieurs du E et du R adoptent un rayon de courbure fluide avec biseau spéculaire assorti.</p>
+      </div>
+    </div>
+
+    <!-- GRID PROPOSITIONS ANGLES ARRONDIS -->
+    <div class="grid-props">
+
+      <!-- VAR 1 : R = 3.5px -->
+      <div class="card">
+        <div class="card-header">
+          <h3 style="font-size: 17px; color: #ffffff;">1. Arrondi Subtil (R = 3.5px) — Titane Poli</h3>
+          <span class="tag">Soft Squircle</span>
+        </div>
+        <p style="font-size: 13px; color: #94a3b8; line-height: 1.5;">Adoucissement discret des 90° sans altérer la rigueur géométrique. Idéal pour un rendu haut de gamme sobre et affûté.</p>
+        <div class="preview-box">
+          <img src="wordmark_R3_soft_squircle.png" alt="Wordmark R3">
+        </div>
+        <div class="lockup-preview">
+          <img src="lockup_R3_soft_squircle.png" alt="Lockup R3">
+        </div>
+        <div class="btn-row">
+          <a href="lockup_R3_soft_squircle.png" download class="btn primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_R3_soft_squircle.png" download class="btn secondary">Wordmark</a>
+        </div>
+      </div>
+
+      <!-- VAR 2 : R = 5.5px (RECOMMANDÉ) -->
+      <div class="card highlight">
+        <div class="card-header">
+          <h3 style="font-size: 17px; color: #ffffff;">2. Arrondi Équilibré (R = 5.5px) — Squircle Aéro</h3>
+          <span class="tag" style="background: rgba(56, 189, 248, 0.25); color: #ffffff;">⭐ Recommandé</span>
+        </div>
+        <p style="font-size: 13px; color: #94a3b8; line-height: 1.5;">L'équilibre parfait : courbure visible sur toutes les arêtes, harmonie complète avec la pilule flottante du H01 et les boucles du R.</p>
+        <div class="preview-box">
+          <img src="wordmark_R5_medium_rounded.png" alt="Wordmark R5">
+        </div>
+        <div class="lockup-preview">
+          <img src="lockup_R5_medium_rounded.png" alt="Lockup R5">
+        </div>
+        <div class="btn-row">
+          <a href="lockup_R5_medium_rounded.png" download class="btn primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_R5_medium_rounded.png" download class="btn secondary">Wordmark</a>
+        </div>
+      </div>
+
+      <!-- VAR 3 : R = 8.0px -->
+      <div class="card">
+        <div class="card-header">
+          <h3 style="font-size: 17px; color: #ffffff;">3. Arrondi Prononcé (R = 8.0px) — Demi-Pilules</h3>
+          <span class="tag">Cyber Capsule</span>
+        </div>
+        <p style="font-size: 13px; color: #94a3b8; line-height: 1.5;">Rayon généreux transformant les extrémités des barres horizontales (E, T, H) en demi-capsules douces. Look très futuriste.</p>
+        <div class="preview-box">
+          <img src="wordmark_R8_pronounced_pill.png" alt="Wordmark R8">
+        </div>
+        <div class="lockup-preview">
+          <img src="lockup_R8_pronounced_pill.png" alt="Lockup R8">
+        </div>
+        <div class="btn-row">
+          <a href="lockup_R8_pronounced_pill.png" download class="btn primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_R8_pronounced_pill.png" download class="btn secondary">Wordmark</a>
+        </div>
+      </div>
+
+      <!-- VAR 4 : R = 11.0px -->
+      <div class="card">
+        <div class="card-header">
+          <h3 style="font-size: 17px; color: #ffffff;">4. Arrondi Extrême (R = 11.0px) — Capsule Céleste</h3>
+          <span class="tag">Ultra Soft</span>
+        </div>
+        <p style="font-size: 13px; color: #94a3b8; line-height: 1.5;">Rayon maximal où tous les segments deviennent des cylindres et ovales organiques en apesanteur.</p>
+        <div class="preview-box">
+          <img src="wordmark_R11_cyber_capsule.png" alt="Wordmark R11">
+        </div>
+        <div class="lockup-preview">
+          <img src="lockup_R11_cyber_capsule.png" alt="Lockup R11">
+        </div>
+        <div class="btn-row">
+          <a href="lockup_R11_cyber_capsule.png" download class="btn primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_R11_cyber_capsule.png" download class="btn secondary">Wordmark</a>
+        </div>
+      </div>
+
+      <!-- VAR 5 : R Solide Angles Arrondis -->
+      <div class="card" style="grid-column: 1 / -1;">
+        <div class="card-header">
+          <h3 style="font-size: 17px; color: #ffffff;">5. Variante R Plein Original — Tous Angles Arrondis (R = 5.5px)</h3>
+          <span class="tag">Alternative Massive</span>
+        </div>
+        <p style="font-size: 13px; color: #94a3b8; line-height: 1.5;">Pour comparer : le R avec son anatomie d'origine complète (barre de taille fermée), mais avec 100% des angles intérieurs et extérieurs arrondis pour un lettrage plein et compact.</p>
+        <div class="preview-box">
+          <img src="wordmark_R5_solid_rounded.png" alt="Wordmark R5 Solid">
+        </div>
+        <div class="lockup-preview">
+          <img src="lockup_R5_solid_rounded.png" alt="Lockup R5 Solid">
+        </div>
+        <div class="btn-row">
+          <a href="lockup_R5_solid_rounded.png" download class="btn primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_R5_solid_rounded.png" download class="btn secondary">Wordmark</a>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</body>
+</html>

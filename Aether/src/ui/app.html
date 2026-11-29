@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aether Studio</title>
+    <link rel="stylesheet" href="styles/main.css">
+
+    <script defer src="scripts/core.js"></script>
+    <script defer src="scripts/virtual-grid.js"></script>
+    <script defer src="scripts/components/price-modal.js"></script>
+    <script defer src="scripts/views/packs-view.js"></script>
+    <script defer src="scripts/views/collection-view.js"></script>
+    <script defer src="scripts/views/market-view.js"></script>
+    <script defer src="scripts/views/trades-view.js"></script>
+    <script defer src="scripts/views/accounts-view.js"></script>
+    <script defer src="scripts/app.js"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <header id="topbar">
+            <div class="topbar-brand">
+                <img src="assets/aether-icon.png" alt="Aether" class="brand-icon">
+                <span class="brand-name">AETHER</span>
+                <span class="brand-sep">/</span>
+                <span id="topbar-view-title" class="brand-subtitle">Boosters</span>
+            </div>
+
+            <div class="topbar-actions">
+                <div class="stat-pill" title="Solde cumulé tous comptes">
+                    <span class="stat-label">Wikibidous</span>
+                    <strong id="top-total-wb" class="accent-gold">0 WB</strong>
+                </div>
+                <div class="stat-pill" title="Packs cumulés tous comptes">
+                    <span class="stat-label">Packs</span>
+                    <strong id="top-total-packs" class="accent-cyan">0</strong>
+                </div>
+
+                <div class="notif-anchor">
+                    <button type="button" id="btn-notifications" class="btn btn-ghost btn-icon" aria-label="Notifications" title="Notifications">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                        <span id="notif-badge" class="notif-badge" hidden>0</span>
+                    </button>
+                    <div id="notifications-popover" class="popover" hidden>
+                        <div class="popover-head">
+                            <strong>Notifications</strong>
+                            <button type="button" id="btn-notif-refresh" class="btn btn-ghost btn-xs">Actualiser</button>
+                        </div>
+                        <div id="notif-list" class="popover-body">
+                            <div class="muted-empty">Aucune notification.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-top-sync" class="btn btn-ghost btn-sm" title="Synchroniser packs et soldes">Sync</button>
+            </div>
+        </header>
+
+        <div class="app-body">
+            <aside id="sidebar">
+                <nav class="sidebar-nav" aria-label="Navigation principale">
+                    <button type="button" class="nav-item active" data-view="packs">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                        <span>Boosters</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="collection">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                        <span>Collection</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="market">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                        <span>Marché &amp; Prix</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="trades">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                        <span>Échanges &amp; LAN</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="accounts">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>Comptes</span>
+                    </button>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="sidebar-meta-row">
+                        <span class="label-xs">Compte actif</span>
+                        <strong id="sidebar-active-account">—</strong>
+                    </div>
+                    <div class="sidebar-meta-row">
+                        <span class="label-xs">Cache SQLite</span>
+                        <strong id="sidebar-sqlite-count">0 cartes</strong>
+                    </div>
+                    <div class="sidebar-meta-row">
+                        <span class="status-dot" id="sidebar-lan-dot"></span>
+                        <span id="sidebar-lan-text" class="label-xs">LAN :4242</span>
+                    </div>
+                </div>
+            </aside>
+
+            <main id="main-stage">
+                <!-- ====================================================
+                     VUE 1 : BOOSTERS (Active par défaut)
+                     ==================================================== -->
+                <section id="view-packs" class="view-section active">
+                    <div id="packs-accounts-strip" class="accounts-strip"></div>
+
+                    <div class="packs-stage-card card-panel">
+                        <div class="packs-stage-info">
+                            <div>
+                                <span class="label-xs">Compte sélectionné</span>
+                                <h2 id="stage-account-name">—</h2>
+                            </div>
+                            <div class="packs-kpis">
+                                <div class="kpi-mini">
+                                    <span class="label-xs">Boosters</span>
+                                    <strong id="stage-packs-remaining" class="accent-cyan">0</strong>
+                                </div>
+                                <div class="kpi-mini">
+                                    <span class="label-xs">Solde</span>
+                                    <strong id="stage-account-wb" class="accent-gold">0 WB</strong>
+                                </div>
+                                <div class="kpi-mini">
+                                    <span class="label-xs">Pity</span>
+                                    <strong id="stage-pity-counter">0 pity</strong>
+                                </div>
+                                <div class="kpi-mini">
+                                    <span class="label-xs">Régénération</span>
+                                    <strong id="stage-regen-timer">—</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="packs-actions-row">
+                            <button type="button" id="btn-open-1" class="btn btn-primary">Ouvrir 1 Pack</button>
+                            <button type="button" id="btn-open-5" class="btn btn-ghost">Ouvrir ×5</button>
+                            <button type="button" id="btn-open-account-all" class="btn btn-amber">Tout ouvrir (compte)</button>
+                            <button type="button" id="btn-open-all-accounts" class="btn btn-ghost">Tout ouvrir (tous comptes)</button>
+                            <button type="button" id="btn-packs-sync" class="btn btn-ghost">Sync Packs</button>
+                            <button type="button" id="btn-packs-turnstile" class="btn btn-ghost">Turnstile</button>
+                        </div>
+
+                        <div id="packs-progress-wrap" class="progress-wrap" hidden>
+                            <div class="progress-track"><div id="packs-progress-fill" class="progress-fill"></div></div>
+                            <span id="packs-progress-label" class="label-xs">Ouverture…</span>
+                        </div>
+                    </div>
+
+                    <div class="packs-workspace">
+                        <div class="card-panel reveal-panel">
+                            <div class="panel-head">
+                                <h3>Révélation</h3>
+                            </div>
+                            <div id="packs-reveal-stage"></div>
+                        </div>
+
+                        <div class="card-panel recap-panel">
+                            <div class="panel-head">
+                                <h3>Récapitulatif session</h3>
+                                <span id="packs-session-count" class="pill pill-subtle">0 tirées</span>
+                            </div>
+                            <div id="packs-session-recap" class="recap-grid"></div>
+                            <div class="panel-head mt-12">
+                                <h4>Journal d'ouverture</h4>
+                            </div>
+                            <div id="packs-opening-log" class="opening-log"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VUE 2 : COLLECTION (10 000+ cartes virtualisées)
+                     ==================================================== -->
+                <section id="view-collection" class="view-section" hidden>
+                    <div class="toolbar card-panel">
+                        <div class="toolbar-row">
+                            <input type="search" id="col-search-input" class="input search-input" placeholder="Rechercher par nom, catégorie ou tag…">
+                            <select id="col-account-select" class="select" aria-label="Filtrer par compte">
+                                <option value="ALL">Tous les comptes</option>
+                            </select>
+                            <select id="col-sort-select" class="select" aria-label="Trier la collection">
+                                <option value="price_desc">Prix décroissant</option>
+                                <option value="price_asc">Prix croissant</option>
+                                <option value="rarity_desc">Rareté décroissante</option>
+                                <option value="recent_desc">Plus récentes</option>
+                                <option value="title_asc">Nom A → Z</option>
+                            </select>
+                            <button type="button" id="btn-col-selection-mode" class="btn btn-ghost">Mode Sélection</button>
+                            <button type="button" id="btn-col-sync" class="btn btn-ghost">Sync Remote</button>
+                        </div>
+
+                        <div class="toolbar-row">
+                            <div id="col-rarity-chips" class="chips-group">
+                                <button type="button" class="chip" data-rarity="L+">L+</button>
+                                <button type="button" class="chip" data-rarity="L">L</button>
+                                <button type="button" class="chip" data-rarity="UR">UR</button>
+                                <button type="button" class="chip" data-rarity="SR">SR</button>
+                                <button type="button" class="chip" data-rarity="R">R</button>
+                                <button type="button" class="chip" data-rarity="PC">PC</button>
+                                <button type="button" class="chip" data-rarity="C">C</button>
+                            </div>
+                            <div class="chips-group">
+                                <button type="button" id="btn-col-shiny" class="chip">✦ Shiny</button>
+                                <button type="button" id="btn-col-dups" class="chip">Doublons</button>
+                                <button type="button" id="btn-col-favs" class="chip">★ Favoris</button>
+                                <button type="button" id="btn-col-reset" class="btn btn-ghost btn-xs" hidden>Réinitialiser</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="summary-strip">
+                        <span id="col-summary-count">0 / 0 cartes</span>
+                        <span id="col-summary-unique">0 uniques</span>
+                        <span id="col-summary-dups">0 doublons</span>
+                        <strong id="col-summary-value" class="accent-gold">0 WB</strong>
+                    </div>
+
+                    <div class="collection-grid-wrap">
+                        <div id="col-empty-state" class="muted-empty" hidden>Aucune carte ne correspond aux filtres actifs.</div>
+                        <div id="collection-virtual-viewport"></div>
+                    </div>
+
+                    <div id="batch-selection-dock" class="batch-dock" hidden>
+                        <div class="batch-dock-info">
+                            <strong id="batch-selected-count">0 sélectionnée(s)</strong>
+                            <span id="batch-selected-value" class="accent-gold">0 WB</span>
+                        </div>
+                        <div class="batch-dock-actions">
+                            <button type="button" id="btn-batch-all" class="btn btn-ghost btn-sm">Tout (filtrées)</button>
+                            <button type="button" id="btn-batch-dups" class="btn btn-ghost btn-sm">Doublons surplus</button>
+                            <button type="button" id="btn-batch-tag" class="btn btn-ghost btn-sm" disabled>Taguer</button>
+                            <button type="button" id="btn-batch-flash-sell" class="btn btn-amber btn-sm" disabled>Vente Flash -70%</button>
+                            <button type="button" id="btn-batch-discard" class="btn btn-danger btn-sm" disabled>Recycler</button>
+                            <button type="button" id="btn-batch-clear" class="btn btn-ghost btn-sm" aria-label="Quitter le mode sélection">✕</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VUE 3 : MARCHÉ & CATALOGUE GLOBAL
+                     ==================================================== -->
+                <section id="view-market" class="view-section" hidden>
+                    <div class="subtabs">
+                        <button type="button" class="subtab active" data-market-tab="live">Enchères Live</button>
+                        <button type="button" class="subtab" data-market-tab="mine">Mes Enchères &amp; Ventes</button>
+                        <button type="button" class="subtab" data-market-tab="catalog">Catalogue Global</button>
+                    </div>
+
+                    <div id="market-pane-live" class="market-pane">
+                        <div class="toolbar card-panel">
+                            <div class="toolbar-row">
+                                <input type="search" id="market-live-search" class="input search-input" placeholder="Rechercher une carte aux enchères…">
+                                <select id="market-live-sort" class="select" aria-label="Trier les enchères">
+                                    <option value="recent">Plus récentes</option>
+                                    <option value="ending_soon">Fin imminente</option>
+                                    <option value="price_asc">Prix croissant</option>
+                                    <option value="price_desc">Prix décroissant</option>
+                                </select>
+                                <button type="button" id="btn-market-deals" class="chip">Deals -20%</button>
+                                <button type="button" id="btn-market-refresh" class="btn btn-ghost">Actualiser</button>
+                            </div>
+                            <div id="market-live-rarities" class="chips-group">
+                                <button type="button" class="chip" data-rarity="L+">L+</button>
+                                <button type="button" class="chip" data-rarity="L">L</button>
+                                <button type="button" class="chip" data-rarity="UR">UR</button>
+                                <button type="button" class="chip" data-rarity="SR">SR</button>
+                                <button type="button" class="chip" data-rarity="R">R</button>
+                                <button type="button" class="chip" data-rarity="PC">PC</button>
+                                <button type="button" class="chip" data-rarity="C">C</button>
+                            </div>
+                        </div>
+
+                        <div id="market-live-grid" class="market-grid"></div>
+
+                        <div class="pagination-bar">
+                            <button type="button" id="btn-market-prev" class="btn btn-ghost btn-sm" disabled>← Précédent</button>
+                            <span id="market-live-page" class="label-xs">Page 1</span>
+                            <button type="button" id="btn-market-next" class="btn btn-ghost btn-sm" disabled>Suivant →</button>
+                        </div>
+                    </div>
+
+                    <div id="market-pane-mine" class="market-pane" hidden>
+                        <div class="mine-header-bar">
+                            <span id="market-mine-quota" class="pill pill-cyan">En vente : 0 / 5</span>
+                            <button type="button" id="btn-market-mine-refresh" class="btn btn-ghost btn-sm">Actualiser</button>
+                        </div>
+                        <div class="mine-sections">
+                            <div class="card-panel">
+                                <h3>Mes ventes actives</h3>
+                                <div id="market-mine-selling" class="mine-list"></div>
+                            </div>
+                            <div class="card-panel">
+                                <h3>Mes enchères en cours</h3>
+                                <div id="market-mine-bidding" class="mine-list"></div>
+                            </div>
+                            <div class="card-panel">
+                                <h3>Gagnées &amp; Historique</h3>
+                                <div id="market-mine-history" class="mine-list"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="market-pane-catalog" class="market-pane" hidden>
+                        <div class="toolbar card-panel">
+                            <div class="toolbar-row">
+                                <input type="search" id="market-catalog-search" class="input search-input" placeholder="Chercher dans toutes les cartes WikiMasters…">
+                                <span id="market-catalog-meta" class="label-xs">0 cartes</span>
+                            </div>
+                            <div id="market-catalog-rarities" class="chips-group">
+                                <button type="button" class="chip" data-rarity="L+">L+</button>
+                                <button type="button" class="chip" data-rarity="L">L</button>
+                                <button type="button" class="chip" data-rarity="UR">UR</button>
+                                <button type="button" class="chip" data-rarity="SR">SR</button>
+                                <button type="button" class="chip" data-rarity="R">R</button>
+                                <button type="button" class="chip" data-rarity="PC">PC</button>
+                                <button type="button" class="chip" data-rarity="C">C</button>
+                            </div>
+                        </div>
+                        <div id="market-catalog-grid" class="catalog-grid"></div>
+                        <div class="pagination-bar">
+                            <button type="button" id="btn-catalog-prev" class="btn btn-ghost btn-sm" disabled>← Précédent</button>
+                            <span id="market-catalog-page" class="label-xs">Page 1</span>
+                            <button type="button" id="btn-catalog-next" class="btn btn-ghost btn-sm" disabled>Suivant →</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VUE 4 : ÉCHANGES & BOURSE CAFÉ LAN
+                     ==================================================== -->
+                <section id="view-trades" class="view-section" hidden>
+                    <div class="subtabs">
+                        <button type="button" class="subtab active" data-trades-tab="active">Échanges Actifs</button>
+                        <button type="button" class="subtab" data-trades-tab="smart">Smart Trade &amp; Alts</button>
+                        <button type="button" class="subtab" data-trades-tab="lan">Bourse Café LAN</button>
+                    </div>
+
+                    <div id="trades-pane-active" class="trades-pane">
+                        <div class="mine-header-bar">
+                            <span class="label-xs">Propositions reçues et envoyées</span>
+                            <button type="button" id="btn-trades-active-refresh" class="btn btn-ghost btn-sm">Actualiser</button>
+                        </div>
+                        <div id="trades-active-list" class="mine-list"></div>
+                    </div>
+
+                    <div id="trades-pane-smart" class="trades-pane" hidden>
+                        <div class="card-panel">
+                            <h4>Vérifier un ami WikiMasters</h4>
+                            <div class="toolbar-row mt-8">
+                                <input type="text" id="smart-verify-input" class="input" placeholder="Pseudo du joueur…">
+                                <select id="smart-friends-select" class="select" aria-label="Liste d'amis">
+                                    <option value="">Chargement des amis…</option>
+                                </select>
+                                <button type="button" id="btn-verify-pseudo" class="btn btn-ghost">Vérifier</button>
+                            </div>
+                            <div id="smart-verify-result" class="verify-status"></div>
+                        </div>
+
+                        <div class="card-panel mt-12">
+                            <h4>Comparateur Inter-Comptes Win-Win (SQLite 0ms)</h4>
+                            <div class="toolbar-row mt-8">
+                                <select id="smart-account-a" class="select" aria-label="Compte source"></select>
+                                <span class="label-xs">↔</span>
+                                <select id="smart-account-b" class="select" aria-label="Compte cible"></select>
+                                <button type="button" id="btn-smart-compare" class="btn btn-primary">Analyser</button>
+                            </div>
+                            <div id="smart-compare-result" class="mt-12"></div>
+                        </div>
+                    </div>
+
+                    <div id="trades-pane-lan" class="trades-pane" hidden>
+                        <div class="card-panel lan-header-panel">
+                            <div class="lan-url-block">
+                                <span id="lan-server-status" class="pill pill-emerald">Hub Wi-Fi Actif</span>
+                                <div class="toolbar-row mt-8">
+                                    <input type="text" id="lan-server-url" class="input" readonly value="http://127.0.0.1:4242">
+                                    <button type="button" id="btn-lan-copy-url" class="btn btn-ghost btn-sm">Copier URL</button>
+                                    <button type="button" id="btn-lan-refresh" class="btn btn-ghost btn-sm">Actualiser</button>
+                                </div>
+                            </div>
+                            <div id="lan-qr-box" class="lan-qr-box"></div>
+                        </div>
+                        <div id="lan-cafe-matrix" class="lan-matrix-grid mt-12"></div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VUE 5 : COMPTES MULTI-SESSIONS
+                     ==================================================== -->
+                <section id="view-accounts" class="view-section" hidden>
+                    <div class="toolbar card-panel">
+                        <div class="toolbar-row">
+                            <button type="button" id="btn-accounts-sync" class="btn btn-primary">Resynchroniser tous les comptes</button>
+                            <div class="add-account-inline">
+                                <input type="text" id="new-account-label" class="input" placeholder="Nom du nouveau compte Alt…">
+                                <button type="button" id="btn-account-add" class="btn btn-ghost">Ajouter Alt</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="accounts-grid" class="accounts-grid"></div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL : DÉTAIL CARTE & HISTORIQUE DES PRIX -->
+    <div id="price-modal" class="modal-backdrop" hidden>
+        <div class="modal-dialog modal-lg" role="dialog" aria-modal="true" aria-labelledby="price-modal-title">
+            <div class="modal-head">
+                <div class="modal-card-hero">
+                    <div id="price-modal-thumb" class="modal-thumb"></div>
+                    <div>
+                        <div id="price-modal-badges" class="auction-badges"></div>
+                        <h3 id="price-modal-title">Carte</h3>
+                        <p id="price-modal-meta" class="mine-meta"></p>
+                        <p id="price-modal-friends" class="catalog-friends" hidden></p>
+                    </div>
+                </div>
+                <button type="button" id="btn-price-modal-close" class="btn btn-ghost btn-icon" aria-label="Fermer">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <div id="price-modal-rarity-tabs" class="chips-group" hidden></div>
+                <div id="price-modal-kpis" class="kpi-grid"></div>
+
+                <div class="chart-card">
+                    <div class="chart-card-head">
+                        <span id="price-chart-readout" class="label-xs">Historique des ventes</span>
+                        <div class="chips-group">
+                            <button type="button" id="btn-chart-weekly" class="chip active">Hebdomadaire</button>
+                            <button type="button" id="btn-chart-monthly" class="chip">Mensuel</button>
+                        </div>
+                    </div>
+                    <div id="price-modal-chart" class="chart-wrap"></div>
+                </div>
+
+                <div>
+                    <h4 class="mb-8">5 dernières ventes</h4>
+                    <div id="price-modal-recent" class="recent-sales-list"></div>
+                </div>
+            </div>
+
+            <div id="price-modal-actions" class="modal-foot"></div>
+        </div>
+    </div>
+
+    <!-- MODAL : TAGS COLLECTION -->
+    <div id="tag-modal" class="modal-backdrop" hidden>
+        <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
+            <div class="modal-head">
+                <div>
+                    <h3 id="tag-modal-title">Taguer les cartes</h3>
+                    <p id="tag-modal-subtitle" class="mine-meta"></p>
+                </div>
+                <button type="button" id="btn-tag-modal-close" class="btn btn-ghost btn-icon" aria-label="Fermer">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="tag-modal-list" class="tag-list"></div>
+                <div class="tag-create-row">
+                    <input type="text" id="tag-new-name" class="input" placeholder="Nouveau tag…">
+                    <input type="color" id="tag-new-color" value="#f59e0b" aria-label="Couleur du tag">
+                    <button type="button" id="btn-tag-create-apply" class="btn btn-primary btn-sm">Créer &amp; Appliquer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL : CONFIRMATION -->
+    <div id="confirm-modal" class="modal-backdrop" hidden>
+        <div class="modal-dialog modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+            <div class="modal-head">
+                <h3 id="confirm-modal-title">Confirmation</h3>
+                <button type="button" id="btn-confirm-close" class="btn btn-ghost btn-icon" aria-label="Fermer">✕</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-modal-body"></p>
+            </div>
+            <div class="modal-foot">
+                <button type="button" id="btn-confirm-cancel" class="btn btn-ghost">Annuler</button>
+                <button type="button" id="btn-confirm-ok" class="btn btn-primary">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+</body>
+</html>

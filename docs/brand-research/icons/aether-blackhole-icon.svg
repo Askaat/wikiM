@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" fill="none">
+  <title>AETHER — Gargantua Black Hole Emblem</title>
+  <defs>
+    <!-- Deep Space Void -->
+    <radialGradient id="bh-void" cx="50%" cy="48%" r="65%">
+      <stop offset="0%" stop-color="#0c0406" />
+      <stop offset="60%" stop-color="#030103" />
+      <stop offset="100%" stop-color="#000000" />
+    </radialGradient>
+
+    <!-- Warm Ambient Plasma Nebulae -->
+    <radialGradient id="bh-nebula-left" cx="28%" cy="52%" r="40%">
+      <stop offset="0%" stop-color="#ea580c" stop-opacity="0.25" />
+      <stop offset="60%" stop-color="#991b1b" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="bh-nebula-right" cx="72%" cy="40%" r="35%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.22" />
+      <stop offset="70%" stop-color="#0284c7" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Upper Gravitational Arch Multi-stop Gradient -->
+    <linearGradient id="bh-arch-crimson" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#7f1d1d" />
+      <stop offset="40%" stop-color="#b91c1c" />
+      <stop offset="75%" stop-color="#dc2626" />
+      <stop offset="100%" stop-color="#ea580c" />
+    </linearGradient>
+
+    <linearGradient id="bh-arch-orange" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#dc2626" />
+      <stop offset="50%" stop-color="#ea580c" />
+      <stop offset="85%" stop-color="#f97316" />
+      <stop offset="100%" stop-color="#fbbf24" />
+    </linearGradient>
+
+    <linearGradient id="bh-arch-gold" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#ea580c" />
+      <stop offset="50%" stop-color="#f59e0b" />
+      <stop offset="85%" stop-color="#fde047" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+
+    <!-- Equatorial Front Disk Horizontal Gradient -->
+    <linearGradient id="bh-front-disk" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#7f1d1d" stop-opacity="0.1" />
+      <stop offset="10%" stop-color="#b91c1c" stop-opacity="0.8" />
+      <stop offset="25%" stop-color="#ea580c" />
+      <stop offset="40%" stop-color="#fbbf24" />
+      <stop offset="50%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#fde047" />
+      <stop offset="80%" stop-color="#ea580c" />
+      <stop offset="92%" stop-color="#991b1b" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#450a0a" stop-opacity="0.1" />
+    </linearGradient>
+
+    <!-- Lower Lensed Horseshoe Gradient -->
+    <linearGradient id="bh-lower-horseshoe" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="20%" stop-color="#fde047" />
+      <stop offset="50%" stop-color="#ea580c" />
+      <stop offset="80%" stop-color="#dc2626" />
+      <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.3" />
+    </linearGradient>
+
+    <!-- Thin Orbital Filament Gradient -->
+    <linearGradient id="bh-filament-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.6" />
+      <stop offset="50%" stop-color="#fde047" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.2" />
+    </linearGradient>
+
+    <linearGradient id="bh-filament-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.5" />
+      <stop offset="50%" stop-color="#22d3ee" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.1" />
+    </linearGradient>
+
+    <!-- Card Subtle Border -->
+    <linearGradient id="bh-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ea580c" stop-opacity="0.4" />
+      <stop offset="50%" stop-color="#b91c1c" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.2" />
+    </linearGradient>
+  </defs>
+
+  <!-- Container Squircle -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bh-void)" stroke="url(#bh-border)" stroke-width="2" />
+
+  <!-- Ambient Relativistic Nebulae -->
+  <circle cx="160" cy="270" r="140" fill="url(#bh-nebula-left)" />
+  <circle cx="370" cy="210" r="120" fill="url(#bh-nebula-right)" />
+
+  <!-- ==================== ROTATED RELATIVISTIC BLACK HOLE (-18 DEG) ==================== -->
+  <g transform="rotate(-18 256 248)">
+
+    <!-- 0. OUTER EXPANSIVE FILAMENT RINGS (Elliptical Orbits) -->
+    <!-- Large tilted amber orbit ring -->
+    <ellipse cx="256" cy="248" rx="225" ry="78" transform="rotate(32 256 248)" 
+             stroke="url(#bh-filament-gold)" stroke-width="1.4" stroke-dasharray="140 30 220 50" fill="none" opacity="0.65" />
+    
+    <!-- Secondary delicate cyan/ice orbit ring -->
+    <ellipse cx="256" cy="248" rx="205" ry="68" transform="rotate(-40 256 248)" 
+             stroke="url(#bh-filament-cyan)" stroke-width="1.2" stroke-dasharray="90 40 180 60" fill="none" opacity="0.5" />
+
+    <!-- 1. UPPER GRAVITATIONAL LENSED DOME (Concentric Accretion Striations) -->
+    <!-- Band A: Outer Crimson Shell -->
+    <path d="M 65 248 
+             C 85 105, 205 70, 256 70 
+             C 307 70, 427 105, 447 248 
+             C 390 145, 298 135, 256 135 
+             C 214 135, 122 145, 65 248 Z" 
+          fill="url(#bh-arch-crimson)" opacity="0.85" />
+
+    <!-- Band B: Rich Vermillion / Carmine -->
+    <path d="M 85 248 
+             C 105 120, 210 90, 256 90 
+             C 302 90, 407 120, 427 248 
+             C 378 152, 292 144, 256 144 
+             C 220 144, 134 152, 85 248 Z" 
+          fill="#b91c1c" />
+
+    <!-- Band C: Blazing Solar Orange -->
+    <path d="M 108 248 
+             C 126 136, 215 110, 256 110 
+             C 297 110, 386 136, 404 248 
+             C 362 162, 288 154, 256 154 
+             C 224 154, 150 162, 108 248 Z" 
+          fill="url(#bh-arch-orange)" />
+
+    <!-- Band D: Golden Plasma Crest -->
+    <path d="M 132 248 
+             C 148 152, 220 128, 256 128 
+             C 292 128, 364 152, 380 248 
+             C 346 174, 285 166, 256 166 
+             C 227 166, 166 174, 132 248 Z" 
+          fill="#fbbf24" />
+
+    <!-- Band E: Incandescent White Hot Core Line -->
+    <path d="M 152 248 
+             C 166 168, 224 146, 256 146 
+             C 288 146, 346 168, 360 248 
+             C 334 186, 282 178, 256 178 
+             C 230 178, 178 186, 152 248 Z" 
+          fill="url(#bh-arch-gold)" />
+
+    <!-- 2. LOWER GRAVITATIONAL LENSED HORSESHOE (Concentric Rings under the Shadow) -->
+    <!-- Outer Crimson U -->
+    <path d="M 172 248 
+             C 172 328, 210 365, 256 365 
+             C 302 365, 340 328, 340 248 
+             C 328 310, 295 342, 256 342 
+             C 217 342, 184 310, 172 248 Z" 
+          fill="url(#bh-lower-horseshoe)" opacity="0.75" />
+
+    <!-- Inner Golden / Orange U -->
+    <path d="M 186 248 
+             C 186 312, 218 340, 256 340 
+             C 294 340, 326 312, 326 248 
+             C 316 295, 290 322, 256 322 
+             C 222 322, 196 295, 186 248 Z" 
+          fill="#f97316" />
+
+    <!-- Inner Core Bright U -->
+    <path d="M 198 248 
+             C 198 296, 224 320, 256 320 
+             C 288 320, 314 296, 314 248 
+             C 306 282, 284 304, 256 304 
+             C 228 304, 206 282, 198 248 Z" 
+          fill="#fde047" opacity="0.9" />
+
+    <!-- 3. CENTRAL SHADOW (Event Horizon) -->
+    <circle cx="256" cy="248" r="58" fill="#000000" />
+
+    <!-- Razor-thin Gravitational Photon Ring -->
+    <circle cx="256" cy="248" r="59.2" stroke="#fde047" stroke-width="1.6" opacity="0.8" />
+
+    <!-- 4. EQUATORIAL ACCRETION DISK (Horizontal Flattened Ring cutting in front) -->
+    <!-- Flat Outer Wings -->
+    <ellipse cx="256" cy="248" rx="215" ry="16" fill="url(#bh-front-disk)" opacity="0.85" />
+
+    <!-- Front Multi-band Plasma Streams crossing the black circle -->
+    <path d="M 42 248 
+             Q 149 238, 256 244 
+             Q 363 250, 470 248 
+             Q 363 264, 256 261 
+             Q 149 258, 42 248 Z" 
+          fill="url(#bh-front-disk)" />
+
+    <!-- Striation 2: Fiery Amber Band -->
+    <path d="M 65 248 
+             Q 160 240, 256 245 
+             Q 352 250, 447 248 
+             Q 352 259, 256 257 
+             Q 160 255, 65 248 Z" 
+          fill="#f97316" />
+
+    <!-- Striation 3: Incandescent Gold / White Core Stream -->
+    <path d="M 95 248 
+             Q 175 242, 256 246 
+             Q 337 250, 417 248 
+             Q 337 255, 256 253 
+             Q 175 251, 95 248 Z" 
+          fill="#ffffff" opacity="0.9" />
+
+    <!-- Prominent Starburst Lens Flare at the Upper-Right Cusp (As in reference image) -->
+    <g transform="translate(378, 178)">
+      <polygon points="0,-16 4,-4 16,0 4,4 0,16 -4,4 -16,0 -4,-4" fill="#ffffff" />
+      <polygon points="0,-8 2,-2 8,0 2,2 0,8 -2,2 -8,0 -2,-2" fill="#fde047" />
+      <circle cx="0" cy="0" r="3.2" fill="#ffffff" />
+    </g>
+  </g>
+</svg>

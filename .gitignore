@@ -1,3 +1,28 @@
+# Dépendances & Builds
+node_modules/
+dist/
+out/
+build/
+
+# Bases de données locales SQLite (WAL / Cache)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Secrets, Sessions & Données Personnelles
+.env
+.env.*
+Aether/src/data/accounts.json
+docs/reverse-eng-samples/
+**/*keys.txt
+
+# Archives temporaires & fichiers système
+scratch/
 ex/
-todo.txt
-OLD_wikiM.user.js
+aether-native-client/
+legacy/userscripts-v1/OLD_wikiM.user.js
+*.log
+.DS_Store
+Thumbs.db

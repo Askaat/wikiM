@@ -1,0 +1,18 @@
+[
+  {
+    "id": "main",
+    "label": "Compte Principal",
+    "username": "VotrePseudo",
+    "userId": "00000000-0000-0000-0000-000000000000",
+    "role": "Principal",
+    "color": "#38bdf8"
+  },
+  {
+    "id": "alt_1",
+    "label": "Alt #1",
+    "username": "VotreAlt1",
+    "userId": "00000000-0000-0000-0000-000000000001",
+    "role": "Secondaire",
+    "color": "#a855f7"
+  }
+]

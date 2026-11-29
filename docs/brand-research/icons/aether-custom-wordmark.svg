@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" width="360" height="64" fill="none">
+  <title>AETHER — Futuristic Wordmark</title>
+  <defs>
+    <!-- Metallic Chrome to Cyan Gradient (Exact from reference image) -->
+    <linearGradient id="wm-chrome-cyan" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="25%" stop-color="#f1f5f9" />
+      <stop offset="50%" stop-color="#cbd5e1" />
+      <stop offset="65%" stop-color="#94a3b8" />
+      <stop offset="78%" stop-color="#38bdf8" />
+      <stop offset="90%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#a5f3fc" />
+    </linearGradient>
+
+    <!-- Cyan Singularity Glow for H Effect -->
+    <radialGradient id="wm-h-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="35%" stop-color="#38bdf8" />
+      <stop offset="70%" stop-color="#0284c7" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- ==================== "AETHER" FUTURISTIC LOGOTYPE (PERFECTLY CENTERED) ==================== -->
+  <g id="aether-letters" transform="translate(1, 0)">
+
+    <!-- LETTER "A" : Central crossbar removed (Aerodynamic Open Chevron at 60 deg) -->
+    <path d="M 34 8 
+             L 60.5 54 L 51 54 L 34 24.5 L 17 54 L 7.5 54 Z" 
+          fill="url(#wm-chrome-cyan)" />
+
+    <!-- LETTER "E" : Bold Futuristic Extended -->
+    <path d="M 72 8 L 114 8 L 114 15.5 L 80 15.5 L 80 27.2 L 108 27.2 L 108 34.5 L 80 34.5 L 80 46.5 L 114 46.5 L 114 54 L 72 54 Z" 
+          fill="url(#wm-chrome-cyan)" />
+
+    <!-- LETTER "T" : Broad Sci-Fi Roof -->
+    <path d="M 126 8 L 172 8 L 172 15.5 L 153 15.5 L 153 54 L 145 54 L 145 15.5 L 126 15.5 Z" 
+          fill="url(#wm-chrome-cyan)" />
+
+    <!-- LETTER "H" : Cosmic Effect with Quantum Singularity Nexus -->
+    <!-- Left Pillar -->
+    <path d="M 184 8 L 192 8 L 192 54 L 184 54 Z" fill="url(#wm-chrome-cyan)" />
+    <!-- Right Pillar -->
+    <path d="M 222 8 L 230 8 L 230 54 L 222 54 Z" fill="url(#wm-chrome-cyan)" />
+    <!-- Segmented Crossbar with Open Central Gate -->
+    <rect x="192" y="27.5" width="8" height="7" fill="url(#wm-chrome-cyan)" />
+    <rect x="214" y="27.5" width="8" height="7" fill="url(#wm-chrome-cyan)" />
+    
+    <!-- Central Quantum Singularity Nexus (Effet Céleste Cyan sur le H) -->
+    <g transform="translate(207, 31)">
+      <!-- Diffuse ether bloom -->
+      <circle cx="0" cy="0" r="10" fill="url(#wm-h-glow)" opacity="0.8" />
+      <!-- Sharp 4-point diamond star -->
+      <polygon points="0,-8 2.5,-2 8,0 2.5,2 0,8 -2.5,2 -8,0 -2.5,-2" fill="#ffffff" />
+      <circle cx="0" cy="0" r="2" fill="#38bdf8" />
+    </g>
+
+    <!-- LETTER "E" : Second E (Carrying the Cyan Transition) -->
+    <path d="M 242 8 L 284 8 L 284 15.5 L 250 15.5 L 250 27.2 L 278 27.2 L 278 34.5 L 250 34.5 L 250 46.5 L 284 46.5 L 284 54 L 242 54 Z" 
+          fill="url(#wm-chrome-cyan)" />
+
+    <!-- LETTER "R" : Closing Bar Removed (Open Dynamic Arch & Kick) -->
+    <!-- Left Stem -->
+    <path d="M 296 8 L 304 8 L 304 54 L 296 54 Z" fill="url(#wm-chrome-cyan)" />
+    <!-- Open Upper Loop (Does not close back against the vertical stem) & Kick Leg -->
+    <path d="M 304 8 
+             L 332 8 
+             C 342 8, 347 13.5, 347 22 
+             C 347 28.5, 342 33.5, 334 34.8 
+             L 349 54 
+             L 339 54 
+             L 326 35.5 
+             L 314 35.5 
+             C 311 35.5, 311 33, 314 33 
+             L 328 33 
+             C 336 33, 339 29, 339 22 
+             C 339 15.5, 336 15.5, 328 15.5 
+             L 304 15.5 
+             Z" 
+          fill="url(#wm-chrome-cyan)" />
+  </g>
+</svg>

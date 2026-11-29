@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 80" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Text Spectral Gradient -->
+    <linearGradient id="ae-text-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="65%" stop-color="#f1f5f9" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+
+    <!-- Celestial Energy Gradient -->
+    <linearGradient id="ae-logo-energy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="40%" stop-color="#6366f1" />
+      <stop offset="85%" stop-color="#8b5cf6" />
+      <stop offset="100%" stop-color="#c084fc" />
+    </linearGradient>
+
+    <!-- Celestial Mist Ribbon Gradients -->
+    <linearGradient id="ae-mist-grad-1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0" />
+      <stop offset="15%" stop-color="#38bdf8" stop-opacity="0.45" />
+      <stop offset="45%" stop-color="#818cf8" stop-opacity="0.30" />
+      <stop offset="75%" stop-color="#c084fc" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="ae-mist-grad-2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+      <stop offset="25%" stop-color="#ffffff" stop-opacity="0.35" />
+      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.20" />
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="ae-mist-fill" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0" />
+      <stop offset="20%" stop-color="#38bdf8" stop-opacity="0.12" />
+      <stop offset="50%" stop-color="#6366f1" stop-opacity="0.08" />
+      <stop offset="80%" stop-color="#a855f7" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Blur Filters for Ethereal Stratus -->
+    <filter id="ae-mist-blur" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="blur" />
+    </filter>
+    <filter id="ae-mist-soft" x="-20%" y="-40%" width="140%" height="180%">
+      <feGaussianBlur stdDeviation="1.5" result="blur" />
+    </filter>
+
+    <!-- Glow for Icon & Highlights -->
+    <filter id="ae-subtle-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- ==================== 1. EMBLEM (LEFT COMPACT GLYPH 52x52) ==================== -->
+  <g transform="translate(12, 14)">
+    <!-- Base Squircle with Glass border -->
+    <rect x="0" y="0" width="52" height="52" rx="13" fill="#090d1a" stroke="url(#ae-logo-energy)" stroke-width="1.2" />
+    <!-- Inner ambient radial -->
+    <circle cx="26" cy="24" r="18" fill="#6366f1" opacity="0.16" filter="url(#ae-mist-blur)" />
+    
+    <!-- Miniature Æ Prism Monogram -->
+    <g transform="translate(5, 5) scale(0.81)" filter="url(#ae-subtle-glow)">
+      <!-- A left spine -->
+      <path d="M 24 8 L 10 42 L 16.5 42 L 25 21 L 28 28 L 24 28 Z" fill="url(#ae-logo-energy)" />
+      <!-- Top E wing -->
+      <path d="M 26 13 L 41 13 L 38 18 L 25 18 Z" fill="url(#ae-logo-energy)" />
+      <!-- Mid Crossbar / Spark Bridge -->
+      <path d="M 18.5 25 L 43 25 L 39.5 29.5 L 16 29.5 Z" fill="#38bdf8" />
+      <!-- Bottom E wing -->
+      <path d="M 24 37 L 41 37 L 38 42 L 20.5 42 Z" fill="url(#ae-logo-energy)" />
+      <!-- Central spark diamond -->
+      <circle cx="26" cy="27" r="1.8" fill="#ffffff" />
+      <!-- Knife edge highlight line -->
+      <line x1="24" y1="8" x2="10" y2="42" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.8" />
+    </g>
+  </g>
+
+  <!-- ==================== 2. THE CELESTIAL MIST / STRATUS (UNDERLAY) ==================== -->
+  <!-- Fluid, razor-thin vector stratus ribbons crossing the wordmark -->
+  <g id="celestial-mist" class="celestial-mist">
+    <!-- Atmospheric Vapor Soft Body -->
+    <path d="M 68 56 Q 105 48, 140 50 T 215 54 T 290 49 T 365 53 Q 400 55, 430 52 C 390 60, 310 65, 230 63 C 150 61, 95 62, 68 56 Z" 
+          fill="url(#ae-mist-fill)" filter="url(#ae-mist-blur)" />
+
+    <!-- Stratus Stream 1: Passing behind & across A's crossbar and weaving to the right -->
+    <path d="M 72 57 C 95 53, 118 45, 138 47 C 160 49, 178 57, 205 57 C 235 57, 258 48, 288 49 C 322 50, 350 58, 385 57 C 405 56, 420 53, 440 50" 
+          stroke="url(#ae-mist-grad-1)" stroke-width="2.6" stroke-linecap="round" fill="none" filter="url(#ae-mist-soft)" />
+
+    <!-- Stratus Stream 2: Ultra-fine opalescent specular thread -->
+    <path d="M 88 59 C 115 57, 135 50, 155 51 C 182 52, 205 60, 235 60 C 270 60, 298 52, 332 53 C 365 54, 395 61, 425 58" 
+          stroke="url(#ae-mist-grad-2)" stroke-width="1.2" stroke-linecap="round" fill="none" />
+  </g>
+
+  <!-- ==================== 3. TYPOGRAPHY "A E T H E R" (LUXURY GEOMETRIC) ==================== -->
+  <g id="aether-type" transform="translate(86, 23)">
+    
+    <!-- LETTER "A" (Sharp apex, cyber diagonal slit at crossbar) -->
+    <g transform="translate(0, 0)">
+      <!-- Main glyph outline -->
+      <path d="M 19 0 L 0 35 L 7.5 35 L 12.8 24.5 L 25.2 24.5 L 30.5 35 L 38 35 L 19 0 Z M 19 11.5 L 23.3 20 L 14.7 20 L 19 11.5 Z" 
+            fill="url(#ae-text-grad)" />
+      <!-- Futuristic energy slit accent in crossbar -->
+      <line x1="12.8" y1="24.5" x2="25.2" y2="24.5" stroke="#38bdf8" stroke-width="1.2" opacity="0.6" />
+    </g>
+
+    <!-- LETTER "E" (High-end architectural Grotesk with micro-bevels) -->
+    <g transform="translate(48, 0)">
+      <path d="M 0 0 L 25 0 L 25 5.5 L 6.8 5.5 L 6.8 14.5 L 22 14.5 L 22 20 L 6.8 20 L 6.8 29.5 L 25.5 29.5 L 25.5 35 L 0 35 Z" 
+            fill="url(#ae-text-grad)" />
+      <!-- Middle tine cyan quantum accent -->
+      <rect x="22.5" y="15.8" width="3" height="3" rx="0.5" fill="#38bdf8" opacity="0.8" />
+    </g>
+
+    <!-- LETTER "T" (Wide aerodynamic balance) -->
+    <g transform="translate(84, 0)">
+      <path d="M 0 0 L 29 0 L 29 5.5 L 18 5.5 L 18 35 L 11 35 L 11 5.5 L 0 5.5 Z" 
+            fill="url(#ae-text-grad)" />
+    </g>
+
+    <!-- LETTER "H" (Dual celestial pillars) -->
+    <g transform="translate(123, 0)">
+      <path d="M 0 0 L 6.8 0 L 6.8 14.5 L 20.2 14.5 L 20.2 0 L 27 0 L 27 35 L 20.2 35 L 20.2 20.2 L 6.8 20.2 L 6.8 35 L 0 35 Z" 
+            fill="url(#ae-text-grad)" />
+      <!-- Inner energy connection -->
+      <line x1="6.8" y1="17.3" x2="20.2" y2="17.3" stroke="#8b5cf6" stroke-width="1" opacity="0.5" />
+    </g>
+
+    <!-- LETTER "E" (Second E, rhythmically unified) -->
+    <g transform="translate(160, 0)">
+      <path d="M 0 0 L 25 0 L 25 5.5 L 6.8 5.5 L 6.8 14.5 L 22 14.5 L 22 20 L 6.8 20 L 6.8 29.5 L 25.5 29.5 L 25.5 35 L 0 35 Z" 
+            fill="url(#ae-text-grad)" />
+      <rect x="22.5" y="15.8" width="3" height="3" rx="0.5" fill="#38bdf8" opacity="0.8" />
+    </g>
+
+    <!-- LETTER "R" (Kinetic diagonal kick with aerodynamic fin) -->
+    <g transform="translate(196, 0)">
+      <path d="M 0 0 L 17.5 0 C 23.5 0, 27 3.5, 27 9.5 C 27 14.2, 24.2 17.5, 19.5 18.5 L 28 35 L 20.5 35 L 13 19.5 L 6.8 19.5 L 6.8 35 L 0 35 Z M 6.8 5.5 L 16.5 5.5 C 19 5.5, 20.5 7, 20.5 9.5 C 20.5 12, 19 13.5, 16.5 13.5 L 6.8 13.5 Z" 
+            fill="url(#ae-text-grad)" />
+      <!-- Trailing fin highlight -->
+      <line x1="28" y1="35" x2="31" y2="35" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" opacity="0.8" />
+    </g>
+  </g>
+
+  <!-- ==================== 4. MICRO-BADGE "STUDIO" ==================== -->
+  <g transform="translate(332, 29)">
+    <!-- Capsule Container -->
+    <rect x="0" y="0" width="68" height="22" rx="5" 
+          fill="#0c1222" fill-opacity="0.85" 
+          stroke="url(#ae-mist-grad-1)" stroke-width="1" />
+    
+    <!-- Subtle glow dot -->
+    <circle cx="9" cy="11" r="2.2" fill="#22d3ee" />
+    <circle cx="9" cy="11" r="4" fill="#22d3ee" opacity="0.25" />
+
+    <!-- Monospace Lettering -->
+    <text x="21" y="14.5" 
+          font-family="'JetBrains Mono', 'Space Mono', 'SF Mono', monospace" 
+          font-size="9" 
+          font-weight="600" 
+          letter-spacing="1.8" 
+          fill="#38bdf8">STUDIO</text>
+  </g>
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 70" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Eclipse Text Gradient -->
+    <linearGradient id="p2-txt" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#fef3c7" />
+      <stop offset="100%" stop-color="#d4d4d8" />
+    </linearGradient>
+
+    <!-- Eclipse Mini Crescent Gradient -->
+    <linearGradient id="p2-l-crescent" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8b5cf6" />
+      <stop offset="50%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+
+    <filter id="p2-l-glow">
+      <feGaussianBlur stdDeviation="2" result="b" />
+      <feMerge>
+        <feMergeNode in="b" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- ==================== 1. MINI ECLIPSE ICON (48x48) ==================== -->
+  <g transform="translate(10, 11)" filter="url(#p2-l-glow)">
+    <rect width="48" height="48" rx="12" fill="#090514" stroke="rgba(245, 158, 11, 0.3)" stroke-width="1" />
+    <!-- Eclipse Crescent -->
+    <path d="M 24 12 A 12 12 0 1 1 12 28 A 11 11 0 1 0 24 12 Z" fill="url(#p2-l-crescent)" />
+    <!-- Dark Sphere Body -->
+    <circle cx="23" cy="25" r="10" fill="#06030c" stroke="rgba(139, 92, 246, 0.3)" stroke-width="0.8" />
+    <!-- Diamond Flare on Crown -->
+    <circle cx="31" cy="15" r="2" fill="#ffffff" />
+    <polygon points="31,11 32.5,15 31,19 29.5,15" fill="#ffffff" />
+    <polygon points="27,15 31,16.5 35,15 31,13.5" fill="#ffffff" />
+  </g>
+
+  <!-- ==================== 2. CINEMATIC INTERSTELLAR TYPOGRAPHY ==================== -->
+  <g transform="translate(78, 22)" fill="url(#p2-txt)">
+    <!-- A -->
+    <path d="M 14 0 L 0 26 L 5.2 26 L 8.6 19 L 19.4 19 L 22.8 26 L 28 26 L 14 0 Z M 14 6.5 L 17.5 14.5 L 10.5 14.5 Z" />
+    <!-- E -->
+    <path d="M 38 0 L 58 0 L 58 4.2 L 43.5 4.2 L 43.5 11 L 56 11 L 56 15 L 43.5 15 L 43.5 21.8 L 58 21.8 L 58 26 L 38 26 Z" />
+    <!-- T -->
+    <path d="M 67 0 L 89 0 L 89 4.2 L 80.5 4.2 L 80.5 26 L 75.5 26 L 75.5 4.2 L 67 4.2 Z" />
+    <!-- H -->
+    <path d="M 99 0 L 104.5 0 L 104.5 11 L 116.5 11 L 116.5 0 L 122 0 L 122 26 L 116.5 26 L 116.5 15 L 104.5 15 L 104.5 26 L 99 26 Z" />
+    <!-- E -->
+    <path d="M 132 0 L 152 0 L 152 4.2 L 137.5 4.2 L 137.5 11 L 150 11 L 150 15 L 137.5 15 L 137.5 21.8 L 152 21.8 L 152 26 L 132 26 Z" />
+    <!-- R -->
+    <path d="M 162 0 L 176 0 C 182 0, 185 3, 185 7.5 C 185 11.5, 182.5 14, 178 14.8 L 186 26 L 179.5 26 L 172.5 15 L 167.5 15 L 167.5 26 L 162 26 Z M 167.5 4.2 L 175.5 4.2 C 178 4.2, 179.5 5.5, 179.5 7.5 C 179.5 9.5, 178 11, 175.5 11 L 167.5 11 Z" />
+  </g>
+
+  <!-- ==================== 3. BADGE "ECLIPSE / CORONA" ==================== -->
+  <g transform="translate(286, 26)">
+    <rect width="86" height="18" rx="4" fill="#f59e0b" fill-opacity="0.12" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="0.8" />
+    <circle cx="9" cy="9" r="2" fill="#fbbf24" />
+    <text x="17" y="12.2" font-family="'JetBrains Mono', 'Space Mono', monospace" font-size="8.5" font-weight="600" letter-spacing="1.2" fill="#fbbf24">ECLIPSE</text>
+  </g>
+</svg>

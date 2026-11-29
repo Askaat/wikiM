@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Background Space Gradient -->
+    <radialGradient id="p7-bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#0a1020" />
+      <stop offset="50%" stop-color="#040710" />
+      <stop offset="100%" stop-color="#010205" />
+    </radialGradient>
+
+    <!-- Planetary Gradients -->
+    <linearGradient id="p7-major-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#6366f1" />
+      <stop offset="100%" stop-color="#0b0f19" />
+    </linearGradient>
+
+    <linearGradient id="p7-line-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0" />
+      <stop offset="30%" stop-color="#38bdf8" stop-opacity="0.6" />
+      <stop offset="70%" stop-color="#8b5cf6" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.8" />
+    </linearGradient>
+
+    <filter id="p7-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14" result="b1" />
+      <feGaussianBlur stdDeviation="4" result="b2" />
+      <feMerge>
+        <feMergeNode in="b1" />
+        <feMergeNode in="b2" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Container Squircle -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#p7-bg)" stroke="rgba(99, 102, 241, 0.25)" stroke-width="2" />
+
+  <g filter="url(#p7-glow)">
+    <!-- Syzygy Alignment Orbital Axis -->
+    <line x1="120" y1="392" x2="392" y2="120" stroke="url(#p7-line-grad)" stroke-width="1.8" stroke-dasharray="6 4" opacity="0.6" />
+    
+    <!-- Orbital Rings of the Major Planet -->
+    <ellipse cx="256" cy="256" rx="120" ry="40" transform="rotate(-45 256 256)" stroke="url(#p7-line-grad)" stroke-width="2" fill="none" opacity="0.4" />
+
+    <!-- 1. Major Planet (Center) -->
+    <circle cx="256" cy="256" r="54" fill="url(#p7-major-grad)" />
+    <!-- Crescent Highlight -->
+    <path d="M 256 202 A 54 54 0 0 1 310 256 A 48 54 0 0 0 256 202 Z" fill="#ffffff" opacity="0.4" />
+
+    <!-- 2. Transiting Moon (Lower Left along axis) -->
+    <circle cx="165" cy="347" r="22" fill="#04060d" stroke="#38bdf8" stroke-width="2" />
+    <circle cx="165" cy="347" r="18" fill="#38bdf8" opacity="0.85" />
+    <circle cx="160" cy="342" r="6" fill="#ffffff" opacity="0.7" />
+
+    <!-- 3. Distant Radiant Star (Upper Right along axis) -->
+    <g transform="translate(355, 157)">
+      <polygon points="0,-16 10,0 0,16 -10,0" fill="#fbbf24" />
+      <circle cx="0" cy="0" r="4" fill="#ffffff" />
+      <line x1="-24" y1="0" x2="24" y2="0" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+      <line x1="0" y1="-24" x2="0" y2="24" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" />
+    </g>
+  </g>
+</svg>

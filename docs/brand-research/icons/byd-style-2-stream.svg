@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 32" width="160" height="32" fill="none">
+  <title>AETHER Logo — BYD Style 2: Monoline Stream</title>
+  <defs>
+    <linearGradient id="b2-silver" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="50%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#cbd5e1" />
+    </linearGradient>
+  </defs>
+
+  <!-- ==================== BYD STYLE 2: MONOLINE STREAM ==================== -->
+  <g transform="translate(6, 0)" stroke="url(#b2-silver)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- "A" : Smooth continuous arch chevron -->
+    <path d="M 6.5 26.5 L 14.8 5.5 L 23.1 26.5" />
+
+    <!-- "E" : 3 floating rounded horizontal lines -->
+    <line x1="29.5" y1="6" x2="46.5" y2="6" />
+    <line x1="29.5" y1="16" x2="43.5" y2="16" />
+    <line x1="29.5" y1="26" x2="46.5" y2="26" />
+
+    <!-- "T" : Balanced top line and suspended stem -->
+    <line x1="53" y1="6" x2="71" y2="6" />
+    <line x1="62" y1="11.5" x2="62" y2="26.5" />
+
+    <!-- "H" : Twin pillars with central floating micro-link -->
+    <line x1="77.5" y1="5.5" x2="77.5" y2="26.5" />
+    <line x1="94.5" y1="5.5" x2="94.5" y2="26.5" />
+    <line x1="77.5" y1="16" x2="82.5" y2="16" />
+    <line x1="89.5" y1="16" x2="94.5" y2="16" />
+
+    <!-- "E" : 3 floating lines -->
+    <line x1="101" y1="6" x2="118" y2="6" />
+    <line x1="101" y1="16" x2="115" y2="16" />
+    <line x1="101" y1="26" x2="118" y2="26" />
+
+    <!-- "R" : Open curve and kick leg -->
+    <line x1="124.5" y1="5.5" x2="124.5" y2="26.5" />
+    <path d="M 124.5 6 H 136 C 141 6, 143.5 8.5, 143.5 12 C 143.5 15.5, 141 17.5, 136 17.5 H 129 L 142.5 26.5" />
+  </g>
+</svg>

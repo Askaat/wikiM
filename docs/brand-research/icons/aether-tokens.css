@@ -1,0 +1,266 @@
+/**
+ * ====================================================================
+ * 🌌 AETHER DESIGN SYSTEM — ART DIRECTION & DESIGN TOKENS
+ * ====================================================================
+ * Precision Crafted for High-End Desktop Gaming & FinTech Standards.
+ * Linear / Riot Client / Raycast / Arc Browser Tier.
+ */
+
+:root {
+  /* ----------------- 1. COLOR PALETTE (RELATIVISTIC BLACK HOLE & OBSIDIAN) ----------------- */
+  --aether-bg-void: #000000;             /* Cosmic Pure Void */
+  --aether-bg-obsidian: #05070d;         /* Deep Canvas Obsidian */
+  --aether-bg-surface: #070a12;          /* Panel & Card Surface */
+  --aether-bg-surface-elevated: #0f172a; /* Elevated Surface / Tooltips */
+  --aether-bg-glass: rgba(7, 10, 18, 0.72);
+  --aether-bg-glass-hover: rgba(15, 23, 42, 0.85);
+
+  /* Official Black Hole Accretion Disk (Incandescent Magma & Photons) */
+  --aether-magma-crimson: #7c2d12;       /* Outer Accretion Shadow */
+  --aether-magma-burnt: #c2410c;         /* Burnt Copper Base */
+  --aether-magma-primary: #ea580c;       /* Incandescent Lava Primary */
+  --aether-magma-bright: #f97316;        /* Blazing Plasma Orange */
+  --aether-magma-glow: rgba(234, 88, 12, 0.45);
+  
+  --aether-photon-gold: #f59e0b;         /* Accretion Ring Gold */
+  --aether-photon-bright: #fbbf24;       /* Solar Photon Yellow */
+  --aether-photon-core: #ffffff;         /* White-Hot Gravitational Singularity */
+  --aether-photon-glow: rgba(251, 191, 36, 0.40);
+
+  /* Primary Cosmic Energy (Legacy Complement) */
+  --aether-indigo: #6366f1;
+  --aether-indigo-glow: rgba(99, 102, 241, 0.40);
+  --aether-violet: #8b5cf6;
+  --aether-amethyst: #a855f7;
+  --aether-lavender: #c084fc;
+
+  /* Network Flux & Velocity (Cyan Bioluminescence) */
+  --aether-cyan: #06b6d4;
+  --aether-cyan-light: #22d3ee;
+  --aether-cyan-bright: #38bdf8;
+  --aether-cyan-glow: rgba(56, 189, 248, 0.35);
+
+  /* Spectral & Mythic Accents */
+  --aether-gold: #fbbf24;
+  --aether-gold-deep: #f59e0b;
+  --aether-gold-glow: rgba(251, 191, 36, 0.30);
+
+  /* Ethereal Mist & Glacier Translucency */
+  --aether-mist-stream: rgba(56, 189, 248, 0.28);
+  --aether-mist-ambient: rgba(168, 85, 247, 0.16);
+  --aether-mist-specular: rgba(255, 255, 255, 0.22);
+  --aether-mist-core: rgba(255, 255, 255, 0.85);
+
+  /* Borders & Glass Dividers */
+  --aether-border-subtle: rgba(255, 255, 255, 0.08);
+  --aether-border-active: rgba(255, 255, 255, 0.18);
+  --aether-border-glow: rgba(99, 102, 241, 0.45);
+  --aether-border-cyan-glow: rgba(56, 189, 248, 0.50);
+
+  /* Typography / Spectral Whites */
+  --aether-text-primary: #f8fafc;
+  --aether-text-glacier: #cbd5e1;
+  --aether-text-muted: #64748b;
+  --aether-text-subtle: #475569;
+
+  /* ----------------- 2. SIGNATURE GRADIENTS ----------------- */
+  --aether-grad-energy: linear-gradient(135deg, #38bdf8 0%, #6366f1 45%, #8b5cf6 80%, #a855f7 100%);
+  --aether-grad-surface: linear-gradient(180deg, rgba(20, 27, 45, 0.6) 0%, rgba(10, 14, 26, 0.75) 100%);
+  --aether-grad-border: linear-gradient(135deg, rgba(56, 189, 248, 0.6) 0%, rgba(99, 102, 241, 0.25) 50%, rgba(168, 85, 247, 0.45) 100%);
+  --aether-grad-text: linear-gradient(180deg, #ffffff 0%, #f1f5f9 60%, #cbd5e1 100%);
+  --aether-grad-mist: linear-gradient(90deg, rgba(56, 189, 248, 0) 0%, rgba(56, 189, 248, 0.35) 20%, rgba(129, 140, 248, 0.25) 50%, rgba(192, 132, 252, 0.2) 80%, rgba(56, 189, 248, 0) 100%);
+
+  /* ----------------- 3. GLASSPHISM & FILTERS ----------------- */
+  --aether-blur-sm: blur(8px);
+  --aether-blur-md: blur(16px);
+  --aether-blur-lg: blur(24px);
+  --aether-shadow-idle: 0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 0 15px -3px rgba(99, 102, 241, 0.15);
+  --aether-shadow-hover: 0 8px 30px -4px rgba(0, 0, 0, 0.6), 0 0 24px 2px rgba(99, 102, 241, 0.38), 0 0 12px 1px rgba(56, 189, 248, 0.25);
+  --aether-shadow-active: 0 2px 12px -1px rgba(0, 0, 0, 0.7), 0 0 16px 2px rgba(139, 92, 246, 0.50);
+
+  /* ----------------- 4. MOTION & EASING ----------------- */
+  --aether-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --aether-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --aether-transition-fast: 150ms var(--aether-ease-out);
+  --aether-transition-smooth: 280ms var(--aether-ease-out);
+}
+
+/* ====================================================================
+ * 💫 KEYFRAMES: ETHEREAL MIST FLOATING & PULSE
+ * ==================================================================== */
+@keyframes etherealMist {
+  0% {
+    transform: translateX(0px) translateY(0px) scaleY(1);
+    opacity: 0.22;
+  }
+  35% {
+    transform: translateX(3px) translateY(-1px) scaleY(1.08);
+    opacity: 0.35;
+  }
+  70% {
+    transform: translateX(-2px) translateY(1px) scaleY(0.95);
+    opacity: 0.26;
+  }
+  100% {
+    transform: translateX(0px) translateY(0px) scaleY(1);
+    opacity: 0.22;
+  }
+}
+
+@keyframes etherealMistGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.3)) drop-shadow(0 0 10px rgba(99, 102, 241, 0.15));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.55)) drop-shadow(0 0 16px rgba(139, 92, 246, 0.3));
+  }
+}
+
+@keyframes quantumSparkle {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+/* ====================================================================
+ * 🛡️ THE MASTER INTERACTIVE TOP-LEFT BUTTON COMPONENT
+ * ==================================================================== */
+
+.aether-master-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 14px 0 8px;
+  border-radius: 9999px; /* Floating capsule */
+  background: var(--aether-bg-glass);
+  border: 1px solid var(--aether-border-subtle);
+  backdrop-filter: var(--aether-blur-md);
+  -webkit-backdrop-filter: var(--aether-blur-md);
+  box-shadow: var(--aether-shadow-idle);
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  position: relative;
+  overflow: hidden;
+  transition: 
+    transform var(--aether-transition-smooth),
+    box-shadow var(--aether-transition-smooth),
+    border-color var(--aether-transition-smooth),
+    background-color var(--aether-transition-smooth);
+}
+
+/* Top Specular Inner Bevel */
+.aether-master-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 20px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.25) 50%, transparent 100%);
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity var(--aether-transition-smooth);
+}
+
+/* Hover State */
+.aether-master-btn:hover {
+  transform: scale(1.02);
+  background: var(--aether-bg-glass-hover);
+  border-color: var(--aether-border-glow);
+  box-shadow: var(--aether-shadow-hover);
+}
+
+.aether-master-btn:hover::before {
+  opacity: 1;
+  background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.6) 50%, transparent 100%);
+}
+
+.aether-master-btn:hover .aether-btn-mist {
+  opacity: 0.52;
+  filter: drop-shadow(0 0 6px var(--aether-cyan-bright));
+}
+
+.aether-master-btn:hover .aether-btn-glyph {
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 10px var(--aether-indigo));
+}
+
+/* Active / Pressed State */
+.aether-master-btn:active {
+  transform: scale(0.98);
+  box-shadow: var(--aether-shadow-active);
+  border-color: var(--aether-border-cyan-glow);
+}
+
+/* Internal Layout Elements */
+.aether-btn-glyph {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--aether-transition-fast), filter var(--aether-transition-fast);
+}
+
+.aether-btn-glyph svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.aether-btn-center {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.aether-btn-logotype {
+  height: 16px;
+  display: block;
+}
+
+.aether-btn-mist {
+  position: absolute;
+  left: -8px;
+  bottom: -4px;
+  width: calc(100% + 16px);
+  height: 16px;
+  pointer-events: none;
+  opacity: 0.25;
+  animation: etherealMist 6s ease-in-out infinite, etherealMistGlow 4s ease-in-out infinite;
+  transition: opacity var(--aether-transition-smooth), filter var(--aether-transition-smooth);
+}
+
+.aether-btn-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', 'Space Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  color: var(--aether-cyan-bright);
+  background: rgba(6, 182, 212, 0.09);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: 0 0 8px -2px rgba(6, 182, 212, 0.3);
+  text-transform: uppercase;
+}
+
+.aether-btn-badge-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--aether-cyan-bright);
+  box-shadow: 0 0 6px var(--aether-cyan-bright);
+  animation: quantumSparkle 2.5s ease-in-out infinite;
+}

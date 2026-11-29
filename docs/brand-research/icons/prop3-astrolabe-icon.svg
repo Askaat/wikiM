@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Background Space Gradient -->
+    <radialGradient id="p3-bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#0b1329" />
+      <stop offset="55%" stop-color="#060914" />
+      <stop offset="100%" stop-color="#020308" />
+    </radialGradient>
+
+    <!-- Astrolabe Ring Gradient -->
+    <linearGradient id="p3-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+
+    <!-- Star Core Gradient -->
+    <linearGradient id="p3-star-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="40%" stop-color="#bae6fd" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+
+    <filter id="p3-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="15" result="b1" />
+      <feGaussianBlur stdDeviation="4" result="b2" />
+      <feMerge>
+        <feMergeNode in="b1" />
+        <feMergeNode in="b2" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Container Squircle -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#p3-bg)" stroke="rgba(56, 189, 248, 0.25)" stroke-width="2" />
+
+  <!-- Ambient Blue Star Glow -->
+  <circle cx="256" cy="256" r="110" fill="#0284c7" opacity="0.2" filter="url(#p3-glow)" />
+
+  <!-- ==================== THE ASTROLABE & NORTH STAR ==================== -->
+  <g filter="url(#p3-glow)">
+    
+    <!-- Outer Meridian Celestial Ring -->
+    <circle cx="256" cy="256" r="130" stroke="url(#p3-ring-grad)" stroke-width="2" stroke-dasharray="12 6 2 6" opacity="0.75" />
+    <circle cx="256" cy="256" r="105" stroke="rgba(255, 255, 256, 0.15)" stroke-width="1.5" />
+
+    <!-- Cardinal Coordinates / Tick Marks -->
+    <line x1="256" y1="110" x2="256" y2="120" stroke="#38bdf8" stroke-width="2" />
+    <line x1="256" y1="392" x2="256" y2="402" stroke="#38bdf8" stroke-width="2" />
+    <line x1="110" y1="256" x2="120" y2="256" stroke="#38bdf8" stroke-width="2" />
+    <line x1="392" y1="256" x2="402" y2="256" stroke="#38bdf8" stroke-width="2" />
+
+    <!-- The 4-Point Stella Polaris (Geometric Diamond Star) -->
+    <!-- Vertical and Horizontal Major Blades -->
+    <polygon points="256,125 264,248 387,256 264,264 256,387 248,264 125,256 248,248" 
+             fill="url(#p3-star-grad)" />
+
+    <!-- 4 Diagonal Minor Spikes (Octagram) -->
+    <polygon points="256,190 262,250 322,256 262,262 256,322 250,262 190,256 250,250" 
+             fill="#ffffff" opacity="0.85" />
+
+    <!-- Central Singularity Eye -->
+    <circle cx="256" cy="256" r="8" fill="#04060c" stroke="#38bdf8" stroke-width="2" />
+    <circle cx="256" cy="256" r="3" fill="#ffffff" />
+
+    <!-- Satellites / Constellation Node Points -->
+    <circle cx="340" cy="180" r="3.5" fill="#38bdf8" />
+    <circle cx="170" cy="330" r="3.5" fill="#818cf8" />
+    <line x1="340" y1="180" x2="310" y2="210" stroke="rgba(56,189,248,0.4)" stroke-width="1" stroke-dasharray="2 3" />
+  </g>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Abyssal Space Gradient -->
+    <radialGradient id="p5-bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#0f0c1b" />
+      <stop offset="50%" stop-color="#07050d" />
+      <stop offset="100%" stop-color="#010003" />
+    </radialGradient>
+
+    <!-- Photon Sphere Glow -->
+    <radialGradient id="p5-photon-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="60%" stop-color="#fbbf24" stop-opacity="0.8" />
+      <stop offset="85%" stop-color="#f97316" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Lensed Accretion Gradient (Top Arch) -->
+    <linearGradient id="p5-arch-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.3" />
+      <stop offset="30%" stop-color="#f97316" />
+      <stop offset="50%" stop-color="#fef08a" />
+      <stop offset="70%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.4" />
+    </linearGradient>
+
+    <!-- Equatorial Disk Gradient -->
+    <linearGradient id="p5-disk-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.1" />
+      <stop offset="20%" stop-color="#f97316" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#ffffff" />
+      <stop offset="80%" stop-color="#38bdf8" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.1" />
+    </linearGradient>
+
+    <filter id="p5-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16" result="b1" />
+      <feGaussianBlur stdDeviation="4" result="b2" />
+      <feMerge>
+        <feMergeNode in="b1" />
+        <feMergeNode in="b2" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Container Squircle -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#p5-bg)" stroke="rgba(249, 115, 22, 0.3)" stroke-width="2" />
+
+  <!-- Diffuse Gravitational Radiation -->
+  <circle cx="256" cy="256" r="140" fill="url(#p5-photon-glow)" opacity="0.3" filter="url(#p5-glow)" />
+
+  <!-- ==================== THE RELATIVISTIC BLACK HOLE ==================== -->
+  <g filter="url(#p5-glow)">
+    
+    <!-- 1. UPPER GRAVITATIONALLY LENSED ARCH (Light warped over top) -->
+    <path d="M 108 256 C 108 140, 404 140, 404 256 C 375 168, 137 168, 108 256 Z" 
+          fill="url(#p5-arch-grad)" />
+
+    <!-- 2. LOWER GRAVITATIONALLY LENSED ARCH (Light warped under bottom) -->
+    <path d="M 136 256 C 136 335, 376 335, 376 256 C 352 312, 160 312, 136 256 Z" 
+          fill="url(#p5-arch-grad)" opacity="0.75" />
+
+    <!-- 3. EQUATORIAL ACCRETION DISK (Behind Singularity) -->
+    <ellipse cx="256" cy="256" rx="175" ry="34" 
+             stroke="url(#p5-disk-grad)" stroke-width="8" stroke-dasharray="280 270" stroke-dashoffset="140" fill="none" opacity="0.4" />
+
+    <!-- 4. PURE OBSIDIAN EVENT HORIZON (Shadow of the Black Hole) -->
+    <circle cx="256" cy="256" r="66" fill="#010003" />
+
+    <!-- 5. PHOTON RING (Razor-thin pure white / fire boundary) -->
+    <circle cx="256" cy="256" r="67.5" stroke="#fef08a" stroke-width="1.8" opacity="0.9" />
+
+    <!-- 6. EQUATORIAL ACCRETION DISK (Passing across the front) -->
+    <ellipse cx="256" cy="256" rx="175" ry="34" 
+             stroke="url(#p5-disk-grad)" stroke-width="9" stroke-dasharray="270 280" stroke-dashoffset="5" fill="none" stroke-linecap="round" />
+    
+    <!-- Ultra-bright specular plasma core on the disk -->
+    <ellipse cx="256" cy="256" rx="175" ry="34" 
+             stroke="#ffffff" stroke-width="3" stroke-dasharray="80 470" stroke-dashoffset="100" fill="none" stroke-linecap="round" opacity="0.9" />
+  </g>
+</svg>

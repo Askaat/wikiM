@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>WikiM — Hub de Trade Local Wi-Fi & Bourse Café</title>
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #111827;
+            --bg-card: #1e293b;
+            --bg-card-hover: #26354d;
+            --border-subtle: rgba(148, 163, 184, 0.16);
+            --accent: #6366f1;
+            --accent-light: #a5b4fc;
+            --accent-glow: rgba(99, 102, 241, 0.35);
+            --green: #10b981;
+            --amber: #fbbf24;
+            --red: #ef4444;
+            --text-main: #f3f4f6;
+            --text-muted: #94a3b8;
+            --r-L: #ef4444;
+            --r-UR: #f97316;
+            --r-SR: #a855f7;
+            --r-R: #3b82f6;
+            --r-PC: #10b981;
+            --r-C: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            padding-bottom: 155px;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ===== HEADER ===== */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+        .brand-title {
+            font-weight: 800;
+            font-size: 15px;
+            letter-spacing: 0.02em;
+            background: linear-gradient(135deg, #e0e7ff, #a5b4fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .host-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #34d399;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+        }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* ===== CARTE CONNEXION PSEUDO & TAGS ===== */
+        .section-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+        }
+        .section-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .profile-row {
+            display: flex;
+            gap: 8px;
+        }
+        .input-text {
+            flex: 1;
+            background: rgba(11, 15, 25, 0.75);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 11px 13px;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .input-text:focus {
+            border-color: var(--accent);
+        }
+        .btn {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 11px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px var(--accent-glow);
+            transition: transform 0.12s, filter 0.15s;
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #059669, #10b981);
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+        }
+
+        /* ===== TAGS PILLS ===== */
+        .tags-strip {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-top: 10px;
+            scrollbar-width: none;
+        }
+        .tags-strip::-webkit-scrollbar {
+            display: none;
+        }
+        .tag-pill {
+            flex-shrink: 0;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+        .tag-pill.active {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--accent);
+            color: #ffffff;
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+        .tag-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        /* ===== TABS NAVIGATION ===== */
+        .nav-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: rgba(17, 24, 39, 0.9);
+            padding: 5px;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+        }
+        .nav-tab {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px 6px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            transition: all 0.15s;
+        }
+        .nav-tab.active {
+            background: rgba(99, 102, 241, 0.18);
+            color: var(--accent-light);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+        .badge-count {
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+        }
+
+        /* ===== FILTRES CATALOGUE ===== */
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+        }
+        .select-filter {
+            background: rgba(11, 15, 25, 0.75);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 0 10px;
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 600;
+            outline: none;
+        }
+
+        /* ===== GRILLE DE CARTES ===== */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        @media (min-width: 520px) {
+            .cards-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        .wm-card {
+            position: relative;
+            background: var(--bg-card);
+            border: 2px solid var(--border-subtle);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+            user-select: none;
+        }
+        .wm-card.selected {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-glow), 0 8px 20px rgba(0, 0, 0, 0.45);
+            transform: translateY(-2px);
+        }
+        .wm-card-thumb {
+            width: 100%;
+            height: 125px;
+            background: #090d16;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .wm-card-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .rarity-badge {
+            position: absolute;
+            top: 7px;
+            left: 7px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            font-family: monospace;
+        }
+        .r-L, .r-L\+ { color: var(--r-L); border-color: var(--r-L); }
+        .r-UR { color: var(--r-UR); border-color: var(--r-UR); }
+        .r-SR { color: var(--r-SR); border-color: var(--r-SR); }
+        .r-R  { color: var(--r-R);  border-color: var(--r-R); }
+        .r-PC { color: var(--r-PC); border-color: var(--r-PC); }
+        .r-C  { color: var(--r-C);  border-color: var(--r-C); }
+
+        .price-chip {
+            position: absolute;
+            bottom: 7px;
+            left: 7px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+            color: var(--amber);
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+        .alt-chip {
+            position: absolute;
+            bottom: 7px;
+            right: 7px;
+            background: var(--amber);
+            color: #000;
+            font-size: 9px;
+            font-weight: 800;
+            padding: 2px 5px;
+            border-radius: 5px;
+        }
+        .check-indicator {
+            position: absolute;
+            top: 7px;
+            right: 7px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .wm-card.selected .check-indicator {
+            background: var(--accent);
+            border-color: #fff;
+        }
+        .wm-card-body {
+            padding: 9px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .wm-card-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .wm-card-cat {
+            font-size: 10px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ===== BOURSE CAFÉ MATRIX ===== */
+        .cafe-match-card {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .cafe-match-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* ===== STICKY BOTTOM TRADE DOCK ===== */
+        .trade-dock {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(11, 15, 25, 0.99) 100%);
+            backdrop-filter: blur(14px);
+            border-top: 1px solid rgba(99, 102, 241, 0.35);
+            padding: 10px 14px 14px;
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.65);
+        }
+        .dock-inner {
+            max-width: 680px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .balance-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 8px;
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 7px 12px;
+        }
+        .bal-col {
+            display: flex;
+            flex-direction: column;
+        }
+        .bal-col.right {
+            text-align: right;
+        }
+        .bal-label {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+        .bal-val {
+            font-family: monospace;
+            font-size: 14px;
+            font-weight: 800;
+        }
+        .soulte-pill {
+            padding: 4px 9px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: 800;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--border-subtle);
+            text-align: center;
+        }
+
+        .empty-box {
+            text-align: center;
+            padding: 28px 14px;
+            color: var(--text-muted);
+            font-size: 13px;
+            border: 1px dashed var(--border-subtle);
+            border-radius: 12px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            background: #1e293b;
+            border: 1px solid var(--accent);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+            display: none;
+        }
+        .toast.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-logo">🤝</div>
+            <div>
+                <div class="brand-title">WikiM Local Trade Hub</div>
+                <div class="brand-sub" id="host-sub-label">Connexion à l'hôte...</div>
+            </div>
+        </div>
+        <div class="host-pill">
+            <span class="status-dot"></span>
+            <span id="host-name-badge">Hôte Wi-Fi</span>
+        </div>
+    </header>
+
+    <div id="toast-box" class="toast"></div>
+
+    <main class="container">
+        <!-- 1. IDENTIFICATION COLLÈGUE SANS MOT DE PASSE + SÉLECTEUR DE TAGS -->
+        <section class="section-card">
+            <div class="section-label">
+                <span>1. Ton Profil WikiMasters (Zéro Mot de Passe)</span>
+                <span id="colleague-status-label" style="color: var(--accent-light);">Non connecté</span>
+            </div>
+            <div class="profile-row">
+                <input type="text" id="input-username" class="input-text" placeholder="Ton pseudo (ex: Alexandre)..." autocomplete="off" />
+                <button id="btn-load-profile" class="btn">Charger</button>
+            </div>
+            <div id="tags-container" class="tags-strip" style="display: none;"></div>
+        </section>
+
+        <!-- 2. ONGLETS : CATALOGUE HÔTE / MES CARTES / BOURSE CAFÉ -->
+        <nav class="nav-tabs">
+            <button class="nav-tab active" data-view="host">
+                <span>📥 Catalogue Hôte</span>
+                <span class="badge-count" id="count-host-catalog">0</span>
+            </button>
+            <button class="nav-tab" data-view="colleague">
+                <span>📤 Mes Cartes</span>
+                <span class="badge-count" id="count-colleague-catalog">0</span>
+            </button>
+            <button class="nav-tab" data-view="cafe">
+                <span>☕ Bourse Café</span>
+                <span class="badge-count" id="count-cafe-matches">0</span>
+            </button>
+        </nav>
+
+        <!-- BARRE DE RECHERCHE & FILTRE RARETÉ -->
+        <div class="filter-bar" id="catalog-filters">
+            <input type="text" id="input-search" class="input-text" placeholder="Rechercher une carte par titre ou catégorie..." />
+            <select id="select-rarity" class="select-filter">
+                <option value="ALL">Toutes raretés</option>
+                <option value="L+">L+</option>
+                <option value="L">L</option>
+                <option value="UR">UR</option>
+                <option value="SR">SR</option>
+                <option value="R">R</option>
+                <option value="PC">PC</option>
+                <option value="C">C</option>
+            </select>
+        </div>
+
+        <!-- VUE 1 : CATALOGUE UNIFIÉ DE L'HÔTE -->
+        <section id="view-host" class="cards-grid"></section>
+
+        <!-- VUE 2 : CARTES DU COLLÈGUE (FILTRÉES PAR TAG) -->
+        <section id="view-colleague" class="cards-grid" style="display: none;"></section>
+
+        <!-- VUE 3 : BOURSE CAFÉ MULTI-COLLÈGUES -->
+        <section id="view-cafe" class="section-card" style="display: none;">
+            <div class="section-label">
+                <span>Participants connectés au Wi-Fi & Opportunités Croisées</span>
+                <button id="btn-refresh-cafe" class="btn" style="padding: 5px 10px; font-size: 11px;">🔄 Actualiser</button>
+            </div>
+            <div id="cafe-participants-list" style="margin-bottom: 12px; font-size: 12px; color: var(--text-muted);"></div>
+            <div id="cafe-matches-list"></div>
+        </section>
+    </main>
+
+    <!-- PANIER D'ÉCHANGE VISUEL & CALCULATEUR WIKIBIDOUS EN DIRECT -->
+    <footer class="trade-dock">
+        <div class="dock-inner">
+            <div class="balance-grid" id="wm-incoming-trade-helper">
+                <div class="bal-col">
+                    <span class="bal-label">Je reçois (Hôte)</span>
+                    <span class="bal-val" style="color: var(--green);" id="dock-val-requested">0 WB (0)</span>
+                </div>
+                <div class="soulte-pill" id="dock-soulte-badge">⚖️ Équilibré (0 WB)</div>
+                <div class="bal-col right">
+                    <span class="bal-label">Je donne (Moi)</span>
+                    <span class="bal-val" style="color: var(--amber);" id="dock-val-offered">0 WB (0)</span>
+                </div>
+            </div>
+            <button id="btn-submit-trade" class="btn btn-success" style="width: 100%; padding: 13px;" disabled>
+                🚀 Soumettre cette proposition à l'hôte
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        (function() {
+            'use strict';
+
+            const state = {
+                activeView: 'host',
+                hostInfo: null,
+                hostCatalog: [],
+                colleagueProfile: null,
+                colleagueTags: [],
+                selectedTagId: null,
+                colleagueCards: [],
+                selectedHostCards: new Map(),      // user_card_id -> card
+                selectedColleagueCards: new Map(), // user_card_id -> card
+                lastCalculation: null
+            };
+
+            const els = {
+                hostSubLabel: document.getElementById('host-sub-label'),
+                hostNameBadge: document.getElementById('host-name-badge'),
+                inputUsername: document.getElementById('input-username'),
+                btnLoadProfile: document.getElementById('btn-load-profile'),
+                colleagueStatus: document.getElementById('colleague-status-label'),
+                tagsContainer: document.getElementById('tags-container'),
+                countHost: document.getElementById('count-host-catalog'),
+                countColleague: document.getElementById('count-colleague-catalog'),
+                countCafe: document.getElementById('count-cafe-matches'),
+                inputSearch: document.getElementById('input-search'),
+                selectRarity: document.getElementById('select-rarity'),
+                catalogFilters: document.getElementById('catalog-filters'),
+                viewHost: document.getElementById('view-host'),
+                viewColleague: document.getElementById('view-colleague'),
+                viewCafe: document.getElementById('view-cafe'),
+                cafeParticipants: document.getElementById('cafe-participants-list'),
+                cafeMatches: document.getElementById('cafe-matches-list'),
+                btnRefreshCafe: document.getElementById('btn-refresh-cafe'),
+                dockValRequested: document.getElementById('dock-val-requested'),
+                dockValOffered: document.getElementById('dock-val-offered'),
+                dockSoulteBadge: document.getElementById('dock-soulte-badge'),
+                btnSubmitTrade: document.getElementById('btn-submit-trade'),
+                toastBox: document.getElementById('toast-box')
+            };
+
+            function showToast(msg, isError = false) {
+                els.toastBox.textContent = msg;
+                els.toastBox.style.borderColor = isError ? '#ef4444' : '#10b981';
+                els.toastBox.classList.add('show');
+                setTimeout(() => els.toastBox.classList.remove('show'), 3200);
+            }
+
+            function escapeHtml(str) {
+                return String(str || '').replace(/[&<>"']/g, m => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[m]));
+            }
+
+            // 1. Chargement initial de l'état de l'Hôte (/api/lan/status)
+            async function initHostStatus() {
+                try {
+                    const res = await fetch('/api/lan/status');
+                    const data = await res.json();
+                    if (!data.ok) throw new Error(data.error || 'Erreur statut hôte');
+
+                    state.hostInfo = data.host;
+                    state.hostCatalog = Array.isArray(data.host?.catalog) ? data.host.catalog : [];
+
+                    els.hostNameBadge.textContent = `👤 ${data.host.username}`;
+                    els.hostSubLabel.textContent = `${data.lanUrl} • ${state.hostCatalog.length} cartes dispo`;
+                    els.countHost.textContent = state.hostCatalog.length;
+
+                    renderActiveCatalog();
+                    loadCafeSession();
+                } catch (err) {
+                    els.hostSubLabel.textContent = 'Hôte injoignable';
+                    showToast('Impossible de joindre le serveur LAN de l\'hôte.', true);
+                }
+            }
+
+            // 2. Résolution du profil collègue et de ses tags (/api/lan/profile/:username)
+            async function loadColleagueProfile(tagIdOverride = undefined) {
+                const username = els.inputUsername.value.trim();
+                if (!username) {
+                    showToast('Saisis ton pseudo WikiMasters !', true);
+                    return;
+                }
+
+                els.btnLoadProfile.disabled = true;
+                els.btnLoadProfile.textContent = '⏳...';
+
+                try {
+                    const payload = {};
+                    if (tagIdOverride !== undefined) {
+                        payload.tagId = tagIdOverride;
+                        payload.filterByTag = Boolean(tagIdOverride);
+                    }
+
+                    const res = await fetch(`/api/lan/profile/${encodeURIComponent(username)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error(data.error || 'Profil introuvable');
+
+                    state.colleagueProfile = data.profile;
+                    state.colleagueTags = data.tags || [];
+                    state.selectedTagId = data.selectedTag ? data.selectedTag.id : (tagIdOverride || null);
+                    state.colleagueCards = data.cards || [];
+
+                    localStorage.setItem('wmLanLastUsername', data.profile.username);
+
+                    const friendNotice = data.isVerifiedFriend ? ' 🛡️ [Ami Vérifié]' : '';
+                    els.colleagueStatus.textContent = `✅ ${data.profile.username}${friendNotice} (${data.totalCardsCount} cartes)`;
+                    els.countColleague.textContent = state.colleagueCards.length;
+
+                    renderTagsStrip();
+                    renderActiveCatalog();
+                    loadCafeSession();
+                    showToast(`Profil ${data.profile.username} synchronisé !`);
+                } catch (err) {
+                    showToast(err.message, true);
+                } finally {
+                    els.btnLoadProfile.disabled = false;
+                    els.btnLoadProfile.textContent = 'Charger';
+                }
+            }
+
+            function renderTagsStrip() {
+                if (!state.colleagueProfile) {
+                    els.tagsContainer.style.display = 'none';
+                    return;
+                }
+                els.tagsContainer.style.display = 'flex';
+
+                const allBtn = `
+                    <button class="tag-pill ${state.selectedTagId === null ? 'active' : ''}" data-tag-id="ALL">
+                        <span>📚 Toutes mes cartes</span>
+                    </button>
+                `;
+
+                const tagBtns = state.colleagueTags.map(t => `
+                    <button class="tag-pill ${state.selectedTagId === t.id ? 'active' : ''}" data-tag-id="${escapeHtml(t.id)}">
+                        <span class="tag-dot" style="background:${escapeHtml(t.color || '#6366f1')}"></span>
+                        <span>${escapeHtml(t.name)} (${t.count ?? 0})</span>
+                    </button>
+                `).join('');
+
+                els.tagsContainer.innerHTML = allBtn + tagBtns;
+
+                els.tagsContainer.querySelectorAll('.tag-pill').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const tid = btn.dataset.tagId;
+                        loadColleagueProfile(tid === 'ALL' ? null : tid);
+                    });
+                });
+            }
+
+            // 3. Rendu des grilles de cartes (Hôte & Collègue)
+            function filterCardsList(cards) {
+                const q = els.inputSearch.value.trim().toLowerCase();
+                const r = els.selectRarity.value;
+                return cards.filter(c => {
+                    if (r !== 'ALL' && c.rarity !== r) return false;
+                    if (q && !(c.title || '').toLowerCase().includes(q) && !(c.category || '').toLowerCase().includes(q)) {
+                        return false;
+                    }
+                    return true;
+                });
+            }
+
+            function renderCardsGrid(container, cards, selectedMap, side) {
+                const filtered = filterCardsList(cards);
+                if (filtered.length === 0) {
+                    container.innerHTML = `<div class="empty-box" style="grid-column: 1 / -1;">Aucune carte trouvée avec ces critères.</div>`;
+                    return;
+                }
+
+                container.innerHTML = filtered.map(c => {
+                    const ucId = c.user_card_id || c.id;
+                    const isSelected = selectedMap.has(ucId);
+                    const rarity = c.rarity || 'C';
+                    const price = c.price ?? 5;
+                    const imgHtml = c.image_url
+                        ? `<img src="${escapeHtml(c.image_url)}" alt="${escapeHtml(c.title)}" loading="lazy" />`
+                        : `<span style="font-size:28px;">🃏</span>`;
+
+                    const altBadge = c.isFromAlt
+                        ? `<span class="alt-chip" title="Située sur l'Alt ${escapeHtml(c.sourceAccountUsername)}">⚡ Alt</span>`
+                        : '';
+
+                    return `
+                        <div class="wm-card ${isSelected ? 'selected' : ''}" data-ucid="${escapeHtml(ucId)}" data-side="${side}">
+                            <div class="wm-card-thumb">
+                                ${imgHtml}
+                                <span class="rarity-badge r-${escapeHtml(rarity)}">${escapeHtml(rarity)}</span>
+                                <span class="price-chip">${price} WB</span>
+                                ${altBadge}
+                                <span class="check-indicator">${isSelected ? '✓' : '+'}</span>
+                            </div>
+                            <div class="wm-card-body">
+                                <div class="wm-card-title" title="${escapeHtml(c.title)}">${escapeHtml(c.title)}</div>
+                                <div class="wm-card-cat">${escapeHtml(c.category || 'WikiMasters')}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                container.querySelectorAll('.wm-card').forEach(cardEl => {
+                    cardEl.addEventListener('click', () => {
+                        const ucid = cardEl.dataset.ucid;
+                        const cardObj = cards.find(item => (item.user_card_id || item.id) === ucid);
+                        if (!cardObj) return;
+
+                        if (selectedMap.has(ucid)) {
+                            selectedMap.delete(ucid);
+                        } else {
+                            if (selectedMap.size >= 50) {
+                                showToast('Maximum 50 cartes par côté atteint !', true);
+                                return;
+                            }
+                            selectedMap.set(ucid, cardObj);
+                        }
+                        renderActiveCatalog();
+                        recalculateBasketLive();
+                    });
+                });
+            }
+
+            function renderActiveCatalog() {
+                if (state.activeView === 'host') {
+                    renderCardsGrid(els.viewHost, state.hostCatalog, state.selectedHostCards, 'host');
+                } else if (state.activeView === 'colleague') {
+                    if (!state.colleagueProfile) {
+                        els.viewColleague.innerHTML = `<div class="empty-box" style="grid-column: 1 / -1;">Entre ton pseudo en haut de l'écran pour afficher tes cartes et tes tags.</div>`;
+                    } else {
+                        renderCardsGrid(els.viewColleague, state.colleagueCards, state.selectedColleagueCards, 'colleague');
+                    }
+                }
+            }
+
+            // 4. Calculateur dynamique de panier en Wikibidous (/api/lan/calculate)
+            async function recalculateBasketLive() {
+                const hostCards = Array.from(state.selectedHostCards.values());
+                const colleagueCards = Array.from(state.selectedColleagueCards.values());
+
+                try {
+                    const res = await fetch('/api/lan/calculate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ hostCards, colleagueCards })
+                    });
+                    const calc = await res.json();
+                    if (!calc.ok) return;
+
+                    state.lastCalculation = calc;
+
+                    els.dockValRequested.textContent = `${calc.hostStats.total} WB (${calc.hostStats.count})`;
+                    els.dockValOffered.textContent = `${calc.colleagueStats.total} WB (${calc.colleagueStats.count})`;
+
+                    if (calc.isBalanced) {
+                        els.dockSoulteBadge.textContent = '⚖️ Équilibré (0 WB)';
+                        els.dockSoulteBadge.style.color = '#10b981';
+                    } else if (calc.recipient_wikibidous > 0) {
+                        els.dockSoulteBadge.textContent = `Soulte : +${calc.recipient_wikibidous} WB (Toi)`;
+                        els.dockSoulteBadge.style.color = '#fbbf24';
+                    } else {
+                        els.dockSoulteBadge.textContent = `Soulte : +${calc.initiator_wikibidous} WB (Hôte)`;
+                        els.dockSoulteBadge.style.color = '#34d399';
+                    }
+
+                    const hasItems = hostCards.length > 0 || colleagueCards.length > 0;
+                    els.btnSubmitTrade.disabled = !(hasItems && state.colleagueProfile);
+                } catch (e) {
+                    console.error('Erreur calcul panier:', e);
+                }
+            }
+
+            // 5. Soumission de la proposition de Trade à l'Hôte (/api/lan/propose-trade)
+            async function submitTradeProposal() {
+                if (!state.colleagueProfile) {
+                    showToast('Connecte ton pseudo avant de soumettre une offre.', true);
+                    return;
+                }
+
+                const requestedCards = Array.from(state.selectedHostCards.values());
+                const offeredCards = Array.from(state.selectedColleagueCards.values());
+
+                if (requestedCards.length === 0 && offeredCards.length === 0) {
+                    showToast('Sélectionne au moins une carte à échanger.', true);
+                    return;
+                }
+
+                els.btnSubmitTrade.disabled = true;
+                els.btnSubmitTrade.textContent = '⏳ Envoi à l\'hôte...';
+
+                try {
+                    const res = await fetch('/api/lan/propose-trade', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: state.colleagueProfile.username,
+                            recipient_id: state.colleagueProfile.id,
+                            requestedCards,
+                            offeredCards
+                        })
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error(data.error || 'Échec de l\'envoi');
+
+                    state.selectedHostCards.clear();
+                    state.selectedColleagueCards.clear();
+                    renderActiveCatalog();
+                    await recalculateBasketLive();
+
+                    const cascadeNotice = data.proposal?.cascadeSequence?.requiresAltCascade
+                        ? ' (Relais Alt furtif préparé automatiquement)'
+                        : '';
+                    showToast(`🎉 Proposition envoyée à l'hôte !${cascadeNotice}`);
+                } catch (err) {
+                    showToast(err.message, true);
+                } finally {
+                    els.btnSubmitTrade.textContent = '🚀 Soumettre cette proposition à l\'hôte';
+                    recalculateBasketLive();
+                }
+            }
+
+            // 6. Bourse d'Échange Café (/api/lan/cafe-session)
+            async function loadCafeSession() {
+                try {
+                    const res = await fetch('/api/lan/cafe-session');
+                    const data = await res.json();
+                    if (!data.ok) return;
+
+                    els.countCafe.textContent = (data.crossMatches || []).length;
+
+                    els.cafeParticipants.innerHTML = (data.participants || []).map(p => `
+                        <span style="display:inline-block; background:rgba(99,102,241,0.15); border:1px solid rgba(99,102,241,0.35); color:#e0e7ff; padding:4px 9px; border-radius:999px; margin-right:6px; margin-bottom:6px; font-weight:700;">
+                            ${p.isHost ? '👑' : '📱'} ${escapeHtml(p.username)} (${p.tradeableCount} cartes)
+                        </span>
+                    `).join('');
+
+                    if (!data.crossMatches || data.crossMatches.length === 0) {
+                        els.cafeMatches.innerHTML = `<div class="empty-box">Connectez plusieurs collègues sur le Wi-Fi pour calculer les opportunités croisées !</div>`;
+                        return;
+                    }
+
+                    els.cafeMatches.innerHTML = data.crossMatches.map(m => `
+                        <div class="cafe-match-card">
+                            <div class="cafe-match-header">
+                                <span>🔄 <b>${escapeHtml(m.fromUsername)}</b> ➔ <b>${escapeHtml(m.toUsername)}</b></span>
+                                <span style="color:var(--amber); font-family:monospace;">${m.matchCount} cartes (~${m.totalValueWb} WB)</span>
+                            </div>
+                            <div style="font-size:11px; color:var(--text-muted);">
+                                ${m.sampleCards.map(c => `[${escapeHtml(c.rarity)}] ${escapeHtml(c.title)} (${c.price} WB)`).join(' • ')}
+                            </div>
+                        </div>
+                    `).join('');
+                } catch (e) {
+                    console.warn('Erreur chargement Bourse Café:', e);
+                }
+            }
+
+            // Écouteurs d'événements
+            els.btnLoadProfile.addEventListener('click', () => loadColleagueProfile());
+            els.inputUsername.addEventListener('keydown', e => {
+                if (e.key === 'Enter') loadColleagueProfile();
+            });
+            els.inputSearch.addEventListener('input', renderActiveCatalog);
+            els.selectRarity.addEventListener('change', renderActiveCatalog);
+            els.btnSubmitTrade.addEventListener('click', submitTradeProposal);
+            els.btnRefreshCafe.addEventListener('click', loadCafeSession);
+
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    state.activeView = tab.dataset.view;
+
+                    els.viewHost.style.display = state.activeView === 'host' ? 'grid' : 'none';
+                    els.viewColleague.style.display = state.activeView === 'colleague' ? 'grid' : 'none';
+                    els.viewCafe.style.display = state.activeView === 'cafe' ? 'block' : 'none';
+                    els.catalogFilters.style.display = state.activeView === 'cafe' ? 'none' : 'flex';
+
+                    if (state.activeView === 'cafe') loadCafeSession();
+                    else renderActiveCatalog();
+                });
+            });
+
+            // Restauration auto du dernier pseudo utilisé sur le smartphone
+            const savedUsername = localStorage.getItem('wmLanLastUsername');
+            if (savedUsername) {
+                els.inputUsername.value = savedUsername;
+            }
+
+            initHostStatus();
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AETHER — Direction Artistique & Design System Showcase</title>
+  <link rel="stylesheet" href="aether-tokens.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: var(--aether-bg-void);
+      color: var(--aether-text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 60%),
+        radial-gradient(circle at 10% 20%, rgba(6, 182, 212, 0.08) 0%, transparent 50%),
+        radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+    }
+
+    /* Top Demo Navigation Bar */
+    .aether-top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 28px;
+      background: rgba(6, 9, 17, 0.75);
+      border-bottom: 1px solid var(--aether-border-subtle);
+      backdrop-filter: var(--aether-blur-md);
+      -webkit-backdrop-filter: var(--aether-blur-md);
+    }
+    .top-bar-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--aether-text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-badge {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 48px 24px 96px;
+    }
+
+    header {
+      margin-bottom: 48px;
+      text-align: center;
+    }
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      color: #a5b4fc;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 44px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    .lead {
+      color: var(--aether-text-muted);
+      font-size: 16px;
+      max-width: 680px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Grid layout */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 28px;
+      margin-bottom: 40px;
+    }
+
+    .card {
+      background: var(--aether-bg-surface);
+      border: 1px solid var(--aether-border-subtle);
+      border-radius: 18px;
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+      transition: border-color var(--aether-transition-smooth);
+    }
+    .card:hover {
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+    .card-header {
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #f8fafc;
+    }
+    .card-subtitle {
+      font-size: 13px;
+      color: var(--aether-text-muted);
+      margin-top: 4px;
+    }
+
+    .preview-canvas {
+      flex: 1;
+      min-height: 220px;
+      background: #04060b;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      background-image: 
+        radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .btn-action {
+      margin-top: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--aether-transition-fast);
+      user-select: none;
+    }
+    .btn-action:hover {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: rgba(99, 102, 241, 0.4);
+      color: #ffffff;
+    }
+
+    /* Scales row for micro icons */
+    .scales-row {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+    }
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .scale-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--aether-cyan-bright);
+    }
+
+    /* Code Snippet Box */
+    .code-box {
+      background: #030509;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      color: #94a3b8;
+      overflow-x: auto;
+      max-height: 280px;
+      line-height: 1.6;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #10b981;
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 100;
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Demo Bar (Showing the Live Home Button in its natural habitat) -->
+  <div class="aether-top-bar">
+    <!-- MASTER TOP-LEFT BUTTON INSTANCE -->
+    <a href="#" class="aether-master-btn" id="live-home-btn" title="AETHER Studio — Return to Command Center">
+      <!-- Mini Æ Emblem -->
+      <div class="aether-btn-glyph">
+        <svg viewBox="0 0 32 32" fill="none">
+          <defs>
+            <linearGradient id="nav-ae-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#6366f1" />
+              <stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="7" fill="#080c16" stroke="#6366f1" stroke-width="0.8" />
+          <path d="M 14 5 L 6 26 L 10 26 L 16 11 L 18 16 L 16 16 Z" fill="url(#nav-ae-grad)" />
+          <path d="M 17 8 L 26 8 L 24 11 L 16 11 Z" fill="url(#nav-ae-grad)" />
+          <path d="M 12 16 L 27 16 L 25 19 L 10 19 Z" fill="#38bdf8" />
+          <path d="M 15 23 L 26 23 L 24 26 L 12 26 Z" fill="url(#nav-ae-grad)" />
+          <circle cx="16" cy="17.5" r="1.3" fill="#ffffff" />
+        </svg>
+      </div>
+
+      <!-- Center Wordmark + Celestial Mist -->
+      <div class="aether-btn-center">
+        <!-- SVG Celestial Mist Stream -->
+        <svg class="aether-btn-mist" viewBox="0 0 160 20" fill="none">
+          <defs>
+            <linearGradient id="btn-mist-g" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0" />
+              <stop offset="30%" stop-color="#38bdf8" stop-opacity="0.6" />
+              <stop offset="70%" stop-color="#c084fc" stop-opacity="0.4" />
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+            </linearGradient>
+            <filter id="btn-mist-blur">
+              <feGaussianBlur stdDeviation="1.5" />
+            </filter>
+          </defs>
+          <path d="M 0 12 Q 35 4, 75 7 T 160 10" stroke="url(#btn-mist-g)" stroke-width="2.5" stroke-linecap="round" filter="url(#btn-mist-blur)" />
+          <path d="M 10 14 Q 50 6, 95 9 T 150 11" stroke="#ffffff" stroke-width="0.8" opacity="0.4" stroke-linecap="round" />
+        </svg>
+
+        <!-- SVG Typographic Wordmark AETHER -->
+        <svg class="aether-btn-logotype" viewBox="0 0 120 18" width="120" height="18" fill="none">
+          <defs>
+            <linearGradient id="btn-type-g" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" />
+              <stop offset="100%" stop-color="#cbd5e1" />
+            </linearGradient>
+          </defs>
+          <g fill="url(#btn-type-g)">
+            <!-- A -->
+            <path d="M 9.5 0 L 0 18 L 4 18 L 6.8 12.5 L 12.8 12.5 L 15.6 18 L 19.6 18 L 10.1 0 Z M 9.8 6 L 11.8 10.2 L 7.8 10.2 Z" />
+            <!-- E -->
+            <path d="M 24 0 L 37 0 L 37 3 L 27.5 3 L 27.5 7.5 L 35.5 7.5 L 35.5 10.5 L 27.5 10.5 L 27.5 15 L 37.5 15 L 37.5 18 L 24 18 Z" />
+            <!-- T -->
+            <path d="M 42 0 L 57 0 L 57 3 L 51.5 3 L 51.5 18 L 47.5 18 L 47.5 3 L 42 3 Z" />
+            <!-- H -->
+            <path d="M 62 0 L 65.5 0 L 65.5 7.5 L 72.5 7.5 L 72.5 0 L 76 0 L 76 18 L 72.5 18 L 72.5 10.5 L 65.5 10.5 L 65.5 18 L 62 18 Z" />
+            <!-- E -->
+            <path d="M 81 0 L 94 0 L 94 3 L 84.5 3 L 84.5 7.5 L 92.5 7.5 L 92.5 10.5 L 84.5 10.5 L 84.5 15 L 94.5 15 L 94.5 18 L 81 18 Z" />
+            <!-- R -->
+            <path d="M 99 0 L 108 0 C 111.5 0, 113.5 2, 113.5 5 C 113.5 7.5, 112 9.2, 109.5 9.8 L 114 18 L 109.8 18 L 105.8 10.2 L 102.5 10.2 L 102.5 18 L 99 18 Z M 102.5 3 L 107.5 3 C 109 3, 110 3.8, 110 5 C 110 6.2, 109 7.2, 107.5 7.2 L 102.5 7.2 Z" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Right Micro Badge STUDIO -->
+      <div class="aether-btn-badge">
+        <span class="aether-btn-badge-dot"></span>
+        <span>STUDIO</span>
+      </div>
+    </a>
+
+    <div class="top-bar-title">
+      <span class="status-badge"></span>
+      <span>AETHER OS — Client Desktop Preview</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="hero-tag">Cosmic Glassmorphism • Design System</div>
+      <h1>AETHER IDENTITY & DESIGN SYSTEM</h1>
+      <p class="lead">Direction artistique haute couture pour l'écosystème WikiMasters AETHER. Fusion de prisme stellaire, brume céleste vectorielle et géométrie cyberpunk de luxe.</p>
+    </header>
+
+    <!-- Main Showcase Cards -->
+    <div class="showcase-grid">
+      
+      <!-- Card 1: App Icon (512x512) -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="3"/></svg>
+            Symbole / Icône Céleste Æ
+          </h2>
+          <p class="card-subtitle">Format maître 512×512 — Prisme de cristal cosmique et biseaux spéculaires</p>
+        </div>
+        <div class="preview-canvas">
+          <img src="aether-emblem-512.svg" alt="AETHER Icon 512" style="width: 180px; height: 180px; filter: drop-shadow(0 15px 30px rgba(0,0,0,0.7));">
+        </div>
+        <button class="btn-action" onclick="copyFile('aether-emblem-512.svg')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copier le code SVG (512×512)
+        </button>
+      </div>
+
+      <!-- Card 2: Micro-Icons (48x48 & 32x32) -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            Micro-Icônes Haute Densité
+          </h2>
+          <p class="card-subtitle">Optimisées pixel-perfect pour Taskbar, Dock & Tab bar</p>
+        </div>
+        <div class="preview-canvas">
+          <div class="scales-row">
+            <div class="scale-item">
+              <img src="aether-emblem-48.svg" alt="AETHER Icon 48" style="width: 48px; height: 48px;">
+              <span class="scale-label">48×48 px</span>
+            </div>
+            <div class="scale-item">
+              <img src="aether-emblem-32.svg" alt="AETHER Icon 32" style="width: 32px; height: 32px;">
+              <span class="scale-label">32×32 px</span>
+            </div>
+            <div class="scale-item">
+              <div style="width: 24px; height: 24px; display:flex; align-items:center; justify-content:center;">
+                <img src="aether-emblem-32.svg" alt="AETHER Icon 24" style="width: 24px; height: 24px;">
+              </div>
+              <span class="scale-label">24×24 px</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn-action" onclick="copyFile('aether-emblem-48.svg')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copier le code SVG (48×48)
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Card 3: Full Logotype with Ethereal Mist -->
+    <div class="card" style="margin-bottom: 36px;">
+      <div class="card-header">
+        <h2 class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><path d="M4 12h16M4 6h16M4 18h16"/></svg>
+          Logotype Typographique & Brume Céleste Vectorielle
+        </h2>
+        <p class="card-subtitle">Typographie vectorielle sur-mesure + Stratus éthéré en apesanteur (aucun dessin cartoon)</p>
+      </div>
+      <div class="preview-canvas" style="min-height: 180px;">
+        <img src="aether-logo-full.svg" alt="AETHER Full Logo" style="max-width: 100%; height: auto; max-height: 80px;">
+      </div>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <button class="btn-action" onclick="copyFile('aether-logo-full.svg')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copier Logotype Complet SVG
+        </button>
+        <button class="btn-action" onclick="copyFile('aether-home-button.svg')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copier Home Button Standalone SVG
+        </button>
+      </div>
+    </div>
+
+    <!-- Design Tokens Display -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Tokens CSS & Animation de la Brume
+        </h2>
+        <p class="card-subtitle">Intégration directe dans app.html ou styles globaux</p>
+      </div>
+      <div class="code-box">
+<pre>/* --- Palette AETHER & Tokens d'Éther --- */
+--aether-bg-obsidian: #060911;
+--aether-indigo: #6366f1;
+--aether-violet: #8b5cf6;
+--aether-cyan: #06b6d4;
+--aether-cyan-bright: #38bdf8;
+--aether-grad-energy: linear-gradient(135deg, #38bdf8 0%, #6366f1 45%, #8b5cf6 80%, #a855f7 100%);
+--aether-blur-md: blur(16px);
+
+/* --- Keyframe d'animation de la brume céleste en lévitation --- */
+@keyframes etherealMist {
+  0%   { transform: translateX(0px) scaleY(1); opacity: 0.22; }
+  35%  { transform: translateX(3px) scaleY(1.08); opacity: 0.35; }
+  70%  { transform: translateX(-2px) scaleY(0.95); opacity: 0.26; }
+  100% { transform: translateX(0px) scaleY(1); opacity: 0.22; }
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copié dans le presse-papier !</div>
+
+  <script>
+    async function copyFile(filename) {
+      try {
+        const res = await fetch(filename);
+        const text = await res.text();
+        await navigator.clipboard.writeText(text);
+        showToast("SVG copié dans le presse-papier !");
+      } catch (err) {
+        showToast("Fichier prêt dans assets/icons/" + filename);
+      }
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
+    }
+  </script>
+</body>
+</html>

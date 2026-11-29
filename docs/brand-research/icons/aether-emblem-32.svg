@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <defs>
+    <linearGradient id="ae32-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#6366f1" />
+      <stop offset="100%" stop-color="#a855f7" />
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="32" height="32" rx="7" fill="#080c16" stroke="#6366f1" stroke-width="1" stroke-opacity="0.4" />
+  
+  <!-- Sharp Æ Monogram -->
+  <!-- A Left Arm -->
+  <path d="M 14 5 L 6 26 L 10 26 L 16 11 L 18 16 L 16 16 Z" fill="url(#ae32-grad)" />
+  <!-- E Top -->
+  <path d="M 17 8 L 26 8 L 24 11 L 16 11 Z" fill="url(#ae32-grad)" />
+  <!-- E Middle / Crossbar -->
+  <path d="M 12 16 L 27 16 L 25 19 L 10 19 Z" fill="#38bdf8" />
+  <!-- E Bottom -->
+  <path d="M 15 23 L 26 23 L 24 26 L 12 26 Z" fill="url(#ae32-grad)" />
+  <!-- Micro highlight -->
+  <circle cx="16" cy="17.5" r="1.2" fill="#ffffff" />
+</svg>

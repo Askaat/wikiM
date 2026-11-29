@@ -1,0 +1,36 @@
+{
+  "name": "aether",
+  "productName": "Aether",
+  "version": "2.0.0",
+  "description": "Aether Native Client — Zero-WebView 100% Native Desktop Client & LAN Trade Hub",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build:dir": "electron-builder --win dir",
+    "build:portable": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.askaat.aether.native",
+    "productName": "Aether Studio",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Aether_Studio_v${version}_Portable.${ext}"
+    }
+  }
+}

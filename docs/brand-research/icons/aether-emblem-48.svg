@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <linearGradient id="ae48-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14192b" />
+      <stop offset="100%" stop-color="#05070d" />
+    </linearGradient>
+    <linearGradient id="ae48-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="45%" stop-color="#6366f1" />
+      <stop offset="100%" stop-color="#a855f7" />
+    </linearGradient>
+    <linearGradient id="ae48-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.3" />
+    </linearGradient>
+    <filter id="ae48-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="1.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Container -->
+  <rect x="2" y="2" width="44" height="44" rx="10" fill="url(#ae48-bg)" stroke="url(#ae48-border)" stroke-width="1.2" />
+
+  <!-- Æ High-Contrast Glyph -->
+  <g filter="url(#ae48-glow)">
+    <!-- Main A Spine -->
+    <path d="M 22 9 L 10 38 L 16 38 L 24 18 L 27 25 L 24 25 Z" fill="url(#ae48-grad)" />
+    
+    <!-- Top E Wing -->
+    <path d="M 25 14 L 38 14 L 35 18 L 24 18 Z" fill="url(#ae48-grad)" />
+    
+    <!-- Mid Crossbar / Bridge -->
+    <path d="M 18 24 L 39 24 L 36 28 L 16 28 Z" fill="#38bdf8" />
+    
+    <!-- Bottom E Wing -->
+    <path d="M 23 34 L 38 34 L 35 38 L 20 38 Z" fill="url(#ae48-grad)" />
+    
+    <!-- Central Spark Dot -->
+    <circle cx="24" cy="26" r="2" fill="#ffffff" />
+    
+    <!-- Top Bevel Specular -->
+    <line x1="22" y1="9" x2="10" y2="38" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.8" />
+    <line x1="25" y1="14" x2="38" y2="14" stroke="#ffffff" stroke-width="0.8" opacity="0.9" />
+  </g>
+</svg>

@@ -1,0 +1,99 @@
+{
+  "project": "WikiM Cockpit OS",
+  "runtime": {
+    "electron": "33.4.11",
+    "architecture": "Multi-Process BaseWindow + Isolated WebContentsView per Account",
+    "partitionPattern": "persist:account_<accountId>",
+    "mainWorldInjection": "webFrame.executeJavaScript via game-preload.js"
+  },
+  "supabase": {
+    "gameOfficial": {
+      "projectRef": "cyrxjeppjqsxxjayfrur",
+      "baseUrl": "https://cyrxjeppjqsxxjayfrur.supabase.co/rest/v1",
+      "tables": {
+        "user_cards": {
+          "primaryKey": "id (user_card_id)",
+          "foreignKeys": "card_id -> cards.id, user_id -> auth.users.id",
+          "selectPattern": "/user_cards?select=id,card_id,is_shiny,obtained_at,card:card_id(*),user_card_tags(tag_id)&user_id=eq.<UUID>"
+        },
+        "tags": {
+          "primaryKey": "id (tag_id)",
+          "scope": "Per user_id (requires canonical name resolution across alts)",
+          "endpoint": "/tags?select=id,name,color,user_id&user_id=eq.<UUID>"
+        },
+        "user_card_tags": {
+          "upsertEndpoint": "/user_card_tags?on_conflict=user_card_id%2Ctag_id&columns=%22user_card_id%22%2C%22tag_id%22",
+          "headers": { "Prefer": "resolution=ignore-duplicates, count=exact" },
+          "batchLimit": 100,
+          "errorHandling": "Recursive bisection on HTTP 403 / PostgreSQL 42501 RLS violation"
+        }
+      },
+      "rpc": {
+        "sync_profile_packs": {
+          "method": "POST",
+          "path": "/rpc/sync_profile_packs",
+          "payload": { "user_id": "<UUID>" },
+          "returns": ["packs_remaining", "wikibidous_balance", "pity_counter", "packs_last_regen_at", "username"]
+        }
+      }
+    },
+    "cloudHub": {
+      "projectRef": "mlofooobbcxrmovcvmss",
+      "baseUrl": "https://mlofooobbcxrmovcvmss.supabase.co/rest/v1",
+      "tables": ["accounts", "user_collections"]
+    }
+  },
+  "nextjsApiEndpoints": {
+    "packs": {
+      "open": {
+        "method": "POST",
+        "path": "/api/packs/open",
+        "returns": ["cards", "owned_copies", "packs_remaining", "human_verification_required"],
+        "rateLimit": "1800ms - 2600ms delay required"
+      },
+      "humanCheck": {
+        "method": "POST",
+        "path": "/api/human-check",
+        "payload": { "token": "<Cloudflare_Turnstile_Token>" },
+        "turnstileSiteKey": "0x4AAAAAAEW_2IAWonrk_N5i"
+      }
+    },
+    "collection": {
+      "myCollection": "GET /api/my-collection?sort=rarity&tag_id=<UUID>&q=<query>&page=<0..N>&stats=<0|1>",
+      "myStats": "GET /api/my-collection/stats?sort=rarity",
+      "profileCollection": "GET /api/profile/<username>/collection?sort=rarity&tag_id=<UUID>&page=<0..N>&stats=0",
+      "profileStats": "GET /api/profile/<username>/collection/stats?sort=rarity",
+      "bulkDiscard": "POST /api/user-cards/bulk-discard"
+    },
+    "marketplace": {
+      "listAndSearch": "GET /api/marketplace?page=<1..N>&limit=<1..50>&sort=<ending_soon|recent>&q=<query>&mine=<0|1>",
+      "lightweightMineSync": "GET /api/marketplace?page=1&limit=1&sort=recent&mine=1",
+      "auctionDetails": "GET /api/marketplace/<auction_id>",
+      "placeBid": "POST /api/marketplace/<auction_id>/bid",
+      "cardSalesSummary": "GET /api/marketplace/cards/<card_id>/sales?scope=summary",
+      "minBidFormula": "current_bid === null ? base_amount : Math.max(Math.ceil(1.1 * current_bid), current_bid + 1)"
+    },
+    "tradesAndSocial": {
+      "friends": "GET /api/friends",
+      "tradesList": "GET /api/trades",
+      "createTrade": {
+        "method": "POST",
+        "path": "/api/trades",
+        "maxItemsTotal": 100,
+        "requiredHeaders": { "x-wiki-calendar-tz": "Europe/Paris" }
+      }
+    }
+  },
+  "storageArchitecture": {
+    "diskUserData": {
+      "accountsFile": "%APPDATA%/wikim-app-client/storage/accounts.json",
+      "pricesFile": "%APPDATA%/wikim-app-client/storage/prices.json",
+      "triageConfig": "%APPDATA%/wikim-app-client/storage/triage_config.json",
+      "collectionsDir": "%APPDATA%/wikim-app-client/storage/collections/<username>.json"
+    },
+    "indexedDB": {
+      "dbName": "WikiM_Database",
+      "stores": ["prices", "my_collection", "alts_collections", "balance_history", "key_val"]
+    }
+  }
+}

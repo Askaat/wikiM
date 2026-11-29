@@ -1,0 +1,9 @@
+# AETHER / WIKIM - TODO LIST & ROADMAP OFFICIELLE
+Consulter le document complet et détaillé : TODO_AETHER_ROADMAP.md
+
+PRIORITÉS IMMÉDIATES :
+[ ] 1. Affichage de la valeur totale et moyenne des trades reçus (TD-01)
+[ ] 2. Option de tri / filtre "Sans tag" lors de la création d'un échange (TD-02)
+[ ] 3. Ventes automatiques à -70% / 3h sur les cartes marquées 💰 (TD-03)
+[ ] 4. Pipeline FIFO mono-thread inter-comptes & protection anti-bot (SEC-01)
+[ ] 5. Remplacement des WebContentsView par les studios natifs Aether (NAT-01 à 04)

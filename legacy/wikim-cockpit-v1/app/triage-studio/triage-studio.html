@@ -1,0 +1,3442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WikiM Triage Studio — Tri Intelligent Multi-Comptes & Smart Routing</title>
+    <style>
+        :root {
+            --bg-deep: #020617;
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: rgba(30, 41, 59, 0.9);
+            --border: rgba(148, 163, 184, 0.18);
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --danger: #ef4444;
+            --sky: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; }
+        html, body {
+            color-scheme: dark;
+        }
+        body {
+            margin: 0;
+            background: var(--bg-deep);
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-size: 13px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        /* Scrollbars sombres et fines globales */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.45);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.7);
+        }
+        ::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+        /* Header */
+        .topbar {
+            background: var(--bg-main);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            font-weight: 800;
+        }
+        .pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(99, 102, 241, 0.18);
+            border: 1px solid var(--primary);
+            color: #c7d2fe;
+        }
+        .btn {
+            background: var(--primary);
+            color: #fff;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 7px 13px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .btn:hover { background: var(--primary-hover); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn.ghost {
+            background: rgba(30, 41, 59, 0.75);
+            border-color: rgba(148, 163, 184, 0.28);
+            color: #e2e8f0;
+        }
+        .btn.ghost:hover { border-color: var(--primary); }
+        .btn.success { background: var(--emerald); color: #052e16; }
+        .btn.amber { background: var(--amber); color: #0f172a; }
+        .btn.danger { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: #fca5a5; }
+        .input, .select {
+            background: var(--bg-input);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 8px;
+            padding: 7px 10px;
+            color: var(--text-main);
+            font-size: 12px;
+            outline: none;
+            color-scheme: dark;
+        }
+        .select option, .select optgroup {
+            background: #1e293b;
+            color: #f8fafc;
+        }
+        .input:focus, .select:focus { border-color: var(--primary); }
+
+        /* Layout 2 colonnes (Espace maximal pour la liste des cartes) */
+        .studio-grid {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 14px;
+            padding: 14px;
+            flex: 1;
+            min-height: 0;
+        }
+        .panel {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .panel-hdr {
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 800;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .panel-body {
+            padding: 12px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Comptes */
+        .acc-item {
+            background: rgba(30, 41, 59, 0.55);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .acc-item.selected {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.14);
+        }
+
+        /* Nuage NLP */
+        .nlp-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .nlp-chip {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #e2e8f0;
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            user-select: none;
+            transition: transform 0.1s, border-color 0.15s;
+        }
+        .nlp-chip:hover {
+            border-color: var(--sky);
+            transform: translateY(-1px);
+        }
+        .nlp-chip.active {
+            background: var(--primary);
+            border-color: #818cf8;
+            color: #fff;
+        }
+        .nlp-count {
+            background: rgba(2, 6, 23, 0.55);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-family: monospace;
+            color: #38bdf8;
+        }
+
+        /* Menu Contextuel Clic Droit NLP */
+        .ctx-menu {
+            position: fixed;
+            background: #0f172a;
+            border: 1px solid var(--primary);
+            border-radius: 10px;
+            padding: 6px;
+            min-width: 230px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
+            z-index: 10050;
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .ctx-item {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            padding: 8px 10px;
+            border-radius: 7px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ctx-item:hover { background: rgba(99, 102, 241, 0.22); }
+        .ctx-item.danger { color: #fca5a5; }
+        .ctx-item.danger:hover { background: rgba(239, 68, 68, 0.22); }
+
+        /* Table de cartes */
+        .cards-toolbar {
+            padding: 10px 14px;
+            background: rgba(2, 6, 23, 0.5);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .cards-list {
+            overflow-y: auto;
+            flex: 1;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .card-row {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .card-row:hover { border-color: rgba(99, 102, 241, 0.45); }
+        .card-row.orphan { border-color: rgba(239, 68, 68, 0.6); background: rgba(127, 29, 29, 0.18); }
+        .rarity-badge {
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 800;
+            min-width: 32px;
+            text-align: center;
+        }
+        .r-C { background: #94a3b8; color: #0f172a; }
+        .r-PC { background: #22c55e; color: #052e16; }
+        .r-R { background: #3b82f6; color: #0f172a; }
+        .r-SR { background: #a855f7; color: #0f172a; }
+        .r-SSR, .r-UR, .r-L { background: #f59e0b; color: #0f172a; }
+
+        .tag-pill {
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #020617;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Console de logs temps réel */
+        .log-bar {
+            height: 110px;
+            background: #050b1a;
+            border-top: 1px solid var(--border);
+            padding: 8px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        /* Modales */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.86);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+        .modal-box {
+            background: var(--bg-main);
+            border: 1px solid var(--primary);
+            border-radius: 14px;
+            padding: 20px;
+            width: 100%;
+            max-width: 860px;
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+        }
+        .form-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 5px;
+        }
+        .color-swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.1s;
+        }
+        .color-swatch.active {
+            border-color: #ffffff;
+            transform: scale(1.15);
+        }
+    /* --- ATELIER HIÉRARCHIQUE DES META-TAGS (CANVAS / TREE / MATRICE) --- */
+        .hierarchy-tabs {
+            display: inline-flex;
+            background: #020617;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 3px;
+            gap: 4px;
+        }
+        .hierarchy-tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .hierarchy-tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+        }
+        .hierarchy-workspace {
+            display: grid;
+            grid-template-columns: 1fr 370px;
+            gap: 14px;
+            flex: 1;
+            min-height: 520px;
+            overflow: hidden;
+        }
+        .node-canvas-viewport {
+            position: relative;
+            background: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px), #050b1a;
+            background-size: 22px 22px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: auto;
+            padding: 24px;
+        }
+        .canvas-world {
+            position: relative;
+            min-width: 2600px;
+            min-height: 1800px;
+        }
+        .supergroup-canvas-node {
+            position: absolute;
+            width: 270px;
+            z-index: 5;
+            user-select: none;
+            transition: box-shadow 0.15s ease;
+        }
+        .supergroup-canvas-node.is-dragging {
+            z-index: 999;
+            cursor: grabbing !important;
+            opacity: 0.95;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.85), 0 0 0 2px var(--sky);
+        }
+        .supergroup-canvas-node .drag-handle {
+            cursor: grab;
+        }
+        .supergroup-canvas-node.is-dragging .drag-handle {
+            cursor: grabbing;
+        }
+        .role-node {
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: all 0.15s;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+            position: relative;
+        }
+        .role-node:hover { border-color: rgba(99, 102, 241, 0.6); }
+        .role-node.selected {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.55), 0 12px 30px rgba(0,0,0,0.8);
+            border-color: #818cf8 !important;
+        }
+        .role-node.is-super {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+            border-width: 2px;
+        }
+        .role-children-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-left: 20px;
+            margin-top: 10px;
+            border-left: 2px dashed rgba(99, 102, 241, 0.45);
+        }
+        .collapsed-hint-pill {
+            margin-top: 8px;
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px dashed rgba(148, 163, 184, 0.35);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            color: #94a3b8;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s;
+        }
+        .collapsed-hint-pill:hover {
+            color: #f8fafc;
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.15);
+        }
+        .inspector-panel {
+            background: rgba(2, 6, 23, 0.65);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .tree-row {
+            background: rgba(30, 41, 59, 0.55);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .tree-row:hover { border-color: var(--primary); }
+        .tree-row.selected {
+            border-color: #818cf8 !important;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
+        }
+        .tree-row.is-drag-over-top {
+            border-top: 2px solid #38bdf8 !important;
+        }
+        .tree-row.is-drag-over-bottom {
+            border-bottom: 2px solid #38bdf8 !important;
+        }
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: 12px;
+            height: 100%;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BARRE SUPÉRIEURE -->
+    <header class="topbar">
+        <div class="brand">
+            <span>🗂️ WikiM Triage Studio</span>
+            <span class="pill" id="hdr-stats-pill">0 cartes chargées</span>
+            <span class="pill" style="background:rgba(16,185,129,0.18);border-color:#10b981;color:#6ee7b7;" id="hdr-prices-pill">0 prix en cache</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="btn ghost" id="btn-open-hierarchy-studio" style="border-color:#a855f7;color:#d8b4fe;font-weight:700;" title="Ouvrir l'Arbre de Rôles, Dossiers & Exceptions">🗂️ Dossiers & Tags</button>
+            <button class="btn ghost" id="btn-start-price-queue">💰 Scanner les prix manquants</button>
+            <button class="btn amber" id="btn-generate-routing">📦 Calculer Smart Routing (Dry-Run)</button>
+            <button class="btn success" id="btn-open-smart-trades">🤝 Smart Trades (50/50)</button>
+            <button class="btn ghost" id="btn-fast-sync-tags" style="border-color:#38bdf8;color:#7dd3fc;" title="Récupère uniquement /rest/v1/tags sur tous les comptes en < 1 seconde">⚡ Sync Tags Comptes</button>
+            <button class="btn" id="btn-reload-inventory">🔄 Rafraîchir Supabase</button>
+        </div>
+    </header>
+
+    <!-- BARRE DE CHARGEMENT & PROGRESSION SYNCHRONISATION SUPABASE -->
+    <div id="sync-progress-bar" style="display:none;background:#0f172a;border-bottom:1px solid #6366f1;padding:8px 18px;box-shadow:0 4px 16px rgba(0,0,0,0.5);">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;margin-bottom:6px;">
+            <span id="sync-progress-label" style="color:#c7d2fe;display:flex;align-items:center;gap:8px;">
+                <span style="display:inline-block;width:12px;height:12px;border:2px solid #38bdf8;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;"></span>
+                <span id="sync-progress-text">⏳ Initialisation de la synchronisation Supabase...</span>
+            </span>
+            <span id="sync-progress-percent" style="color:#38bdf8;font-family:monospace;font-weight:900;font-size:12px;">0%</span>
+        </div>
+        <div style="width:100%;height:6px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;border:1px solid rgba(99,102,241,0.3);">
+            <div id="sync-progress-fill" style="width:0%;height:100%;background:linear-gradient(90deg, #6366f1, #38bdf8, #10b981);border-radius:999px;transition:width 0.2s cubic-bezier(0.4, 0, 0.2, 1);"></div>
+        </div>
+    </div>
+
+    <!-- GRILLE PRINCIPALE (2 COLONNES : Espace maximisé pour les cartes) -->
+    <main class="studio-grid">
+
+        <!-- COLONNE GAUCHE : MULTI-COMPTES & OCCURRENCES NLP -->
+        <aside class="panel">
+            <div class="panel-hdr">
+                <span>👥 Comptes & Sessions</span>
+                <div style="display:flex;gap:5px;align-items:center;">
+                    <button class="btn danger" id="btn-purge-all-orphans" style="display:none;padding:2px 7px;font-size:10px;" title="Purger définitivement toutes les cartes fantômes du disque">🧹 Purger (<span id="lbl-total-orphans">0</span>)</button>
+                    <button class="btn ghost" id="btn-select-all-acc" style="padding:2px 7px;font-size:10px;">Tous</button>
+                </div>
+            </div>
+            <div class="panel-body" style="flex:0 0 auto;max-height:225px;" id="accounts-list"></div>
+
+            <div class="panel-hdr" style="border-top:1px solid var(--border);">
+                <span>🧠 Occurrences NLP</span>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <span id="nlp-ignored-badge" style="font-size:10px;color:#f87171;cursor:pointer;display:none;" title="Cliquer pour gérer ou réinitialiser les mots ignorés">🚫 0 ignorés</span>
+                    <span id="nlp-active-filter" style="font-size:10px;color:#38bdf8;cursor:pointer;display:none;">✕ Reset</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;background:rgba(30,41,59,0.6);padding:6px 8px;border-radius:7px;border:1px solid var(--border);">
+                    <input type="checkbox" id="chk-hide-already-tagged" checked>
+                    <span>Masquer les cartes ayant déjà un tag lié au mot</span>
+                </label>
+                <div style="font-size:10px;color:var(--text-muted);">
+                    💡 <b>Clic gauche</b> : filtrer le lot • <b>Clic droit</b> : associer à un tag ou ignorer le mot.
+                </div>
+                <div class="nlp-cloud" id="nlp-cloud-container"></div>
+            </div>
+        </aside>
+
+        <!-- COLONNE CENTRALE : TABLEAU DE TRI MULTI-CRITÈRES & PAGINATION -->
+        <section class="panel">
+            <div class="cards-toolbar">
+                <div style="display:flex;gap:8px;align-items:center;flex:1;flex-wrap:wrap;">
+                    <input type="text" id="inp-search" class="input" placeholder="🔍 Filtrer titre, description, catégorie..." style="min-width:180px;flex:1;">
+                    
+                    <!-- Filtre Tag rapatrié directement dans la barre de recherche -->
+                    <div style="display:flex;align-items:center;gap:5px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);padding:3px 8px;border-radius:7px;">
+                        <span style="font-size:11px;font-weight:800;color:#fcd34d;">🎯 Tag :</span>
+                        <select id="sel-tag-scope" class="select" style="border:none;background:transparent;color:#fff;font-weight:700;padding:2px 4px;font-size:11px;">
+                            <option value="__TRI_DEFAULT__">Tag "tri" / "à trier"</option>
+                            <option value="__ALL__">🌐 Tous les tags</option>
+                            <option value="__UNTAGGED__">⚪ Sans tag</option>
+                        </select>
+                    </div>
+
+                    <select id="sel-meta-filter" class="select">
+                        <option value="all">🏷️ Tous les Groupes (Meta-Tags)</option>
+                    </select>
+
+                    <select id="sel-sort" class="select">
+                        <option value="rarity_desc">💎 Rareté (SSR → C)</option>
+                        <option value="rarity_asc">💎 Rareté (C → SSR)</option>
+                        <option value="qscore_desc">📚 Score Encyclopédique (q_score ↓)</option>
+                        <option value="length_desc">📏 Longueur d'article (content_length ↓)</option>
+                        <option value="power_desc">⚔️ Puissance (ATK + DEF ↓)</option>
+                        <option value="price_desc">💰 Prix du marché (WB ↓)</option>
+                        <option value="synergy_5x">🔥 Synergie 5x (Paliers multi-comptes)</option>
+                        <option value="orphans_only">👻 Cartes Fantômes / Orphelines</option>
+                    </select>
+
+                    <!-- Pagination par tranches de 500 max -->
+                    <div style="display:flex;align-items:center;gap:4px;background:rgba(30,41,59,0.85);border:1px solid var(--border);padding:2px 8px;border-radius:7px;">
+                        <button class="btn ghost" id="btn-page-prev" style="padding:2px 6px;font-size:11px;" title="Page précédente">◀</button>
+                        <span style="font-size:11px;color:var(--text-muted);">Page</span>
+                        <input type="number" id="inp-page-num" min="1" value="1" style="width:42px;background:transparent;border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:4px;padding:2px;font-size:11px;text-align:center;">
+                        <span style="font-size:11px;color:var(--text-muted);" id="lbl-page-total">/ 1</span>
+                        <button class="btn ghost" id="btn-page-next" style="padding:2px 6px;font-size:11px;" title="Page suivante">▶</button>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <button class="btn ghost" id="btn-batch-tag-selection">🏷️ Tagger ce lot (<span id="lbl-visible-count">0</span>)</button>
+                    <button class="btn danger" id="btn-purge-orphans" style="display:none;">🧹 Purger Orphelines</button>
+                </div>
+            </div>
+
+            <!-- Barre de progression de la file de prix -->
+            <div id="price-queue-bar" style="display:none;padding:8px 14px;background:rgba(79,70,229,0.18);border-bottom:1px solid var(--primary);align-items:center;justify-content:space-between;gap:10px;">
+                <span id="price-queue-text" style="font-size:11px;font-weight:700;color:#c7d2fe;">⏳ File de prix en cours...</span>
+                <button class="btn danger" id="btn-stop-price-queue" style="padding:3px 9px;font-size:11px;">⏹️ Arrêter</button>
+            </div>
+
+            <div class="cards-list" id="cards-list-container"></div>
+        </section>
+
+    </main>
+
+    <!-- MENU CONTEXTUEL CLIC DROIT SUR BADGE NLP -->
+    <div class="ctx-menu" id="nlp-context-menu">
+        <div style="padding:4px 8px;font-size:10px;font-weight:800;color:var(--sky);border-bottom:1px solid var(--border);" id="ctx-word-title">Mot : —</div>
+        <button type="button" class="ctx-item" id="ctx-btn-tag-lot">🏷️ Appliquer un tag aux cartes de ce mot...</button>
+        <button type="button" class="ctx-item" id="ctx-btn-route-word">📦 Rediriger ce mot vers un Collectionneur...</button>
+        <button type="button" class="ctx-item danger" id="ctx-btn-ignore-word">🚫 Ignorer ce mot (Liste noire)</button>
+    </div>
+
+    <!-- JOURNAL D'EXÉCUTION TEMPS RÉEL -->
+    <footer class="log-bar" id="execution-log"></footer>
+
+    <!-- ============================================================ -->
+    <!-- MODALE A : CRÉATION / ÉDITION D'UN GROUPE (META-TAG)         -->
+    <!-- ============================================================ -->
+    <div class="modal-overlay" id="modal-metatag">
+        <div class="modal-box" style="max-width:660px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="margin:0;font-size:16px;" id="metatag-modal-title">🔗 Nouveau Groupe Général (Meta-Tag)</h3>
+                <button type="button" class="btn ghost" id="btn-close-metatag-modal" style="padding:4px 9px;">✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;">
+                <div>
+                    <label class="form-label">Nom du Master Tag (ex: Véhicules, Musique, Cinéma)</label>
+                    <input type="text" id="inp-meta-name" class="input" style="width:100%;font-weight:700;" placeholder="Ex: Véhicules">
+                </div>
+                <div>
+                    <label class="form-label">Couleur du groupe</label>
+                    <div id="meta-color-palette" style="display:flex;gap:6px;padding:4px 0;"></div>
+                </div>
+            </div>
+
+            <div>
+                <label class="form-label">Mapping inter-comptes : lier un tag existant ou cocher pour créer le tag sur le compte</label>
+                <div id="meta-accounts-mapping" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;padding-right:4px;"></div>
+            </div>
+
+            <div>
+                <label class="form-label">Alias supplémentaires libres (séparés par des virgules)</label>
+                <input type="text" id="inp-meta-extra-aliases" class="input" style="width:100%;" placeholder="Ex: Voiture, Vroum, Automobile, Moto">
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:12px;">
+                <button type="button" class="btn ghost" id="btn-cancel-metatag">Annuler</button>
+                <button type="button" class="btn success" id="btn-save-metatag">💾 Enregistrer le Groupe & Créer les tags</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODALE B : CRÉATION / ÉDITION D'UNE CIBLE (SMART ROUTING)    -->
+    <!-- ============================================================ -->
+    <div class="modal-overlay" id="modal-route">
+        <div class="modal-box" style="max-width:640px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="margin:0;font-size:16px;" id="route-modal-title">📦 Nouvelle Cible Collectionneur (Smart Routing)</h3>
+                <button type="button" class="btn ghost" id="btn-close-route-modal" style="padding:4px 9px;">✕</button>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                    <label class="form-label">Compte Collectionneur Cible</label>
+                    <select id="sel-route-collector" class="select" style="width:100%;font-weight:700;"></select>
+                </div>
+                <div>
+                    <label class="form-label">Tag consolidé posé sur les autres comptes</label>
+                    <input type="text" id="inp-route-tag" class="input" style="width:100%;font-weight:700;" placeholder="Ex: 📦 Pour Nono">
+                </div>
+            </div>
+
+            <div>
+                <label class="form-label">Couleur du tag consolidé (créé automatiquement sur les comptes secondaires)</label>
+                <div id="route-color-palette" style="display:flex;gap:6px;padding:4px 0;"></div>
+            </div>
+
+            <div>
+                <label class="form-label">Groupes (Meta-Tags) redirigés vers ce collectionneur</label>
+                <div id="route-metatags-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;background:rgba(30,41,59,0.5);padding:10px;border-radius:8px;border:1px solid var(--border);"></div>
+            </div>
+
+            <div>
+                <label class="form-label">Mots-clés thématiques détectés dans le titre ou la description (séparés par virgule)</label>
+                <input type="text" id="inp-route-keywords" class="input" style="width:100%;" placeholder="Ex: voiture, automobile, fusil, arme à feu, marseille">
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:12px;">
+                <button type="button" class="btn ghost" id="btn-cancel-route">Annuler</button>
+                <button type="button" class="btn amber" id="btn-save-route">💾 Enregistrer la Cible</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODALE C : APPLIQUER UN TAG OU UNE RÈGLE AU LOT / PORTÉE     -->
+    <!-- ============================================================ -->
+    <div class="modal-overlay" id="modal-batch-tag">
+        <div class="modal-box" style="max-width:540px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="margin:0;font-size:16px;" id="batch-tag-modal-title">🏷️ Tagger le lot de cartes</h3>
+                <button type="button" class="btn ghost" id="btn-close-batch-tag" style="padding:4px 9px;">✕</button>
+            </div>
+
+            <!-- Onglets Mode Direct vs Mode Règle/Dossier -->
+            <div style="display:flex;gap:6px;border-bottom:1px solid var(--border);padding-bottom:8px;margin-top:6px;">
+                <button type="button" class="btn" id="btn-tab-batch-direct" style="flex:1;padding:6px 10px;font-size:12px;">🏷️ Tag Direct</button>
+                <button type="button" class="btn ghost" id="btn-tab-batch-rule" style="flex:1;padding:6px 10px;font-size:12px;">🌳 Règle / Dossier Cible</button>
+            </div>
+
+            <!-- SECTION 1 : TAG DIRECT -->
+            <div id="batch-mode-direct-box" style="display:flex;flex-direction:column;gap:10px;">
+                <div>
+                    <label class="form-label">Raccourcis 1-clic :</label>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" class="btn ghost" id="btn-quick-tag-star" style="border-color:#eab308;color:#fde047;font-weight:700;">⭐ Garder sur place</button>
+                        <button type="button" class="btn ghost" id="btn-quick-tag-sell" style="border-color:#10b981;color:#6ee7b7;font-weight:700;">💰 Vente</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label">Choisir un tag existant ou saisir un nouveau nom :</label>
+                    <input type="text" id="inp-batch-tag-name" list="dl-existing-tags" class="input" style="width:100%;font-weight:700;" placeholder="Ex: ⭐, 💰, Véhicules, Manga...">
+                    <datalist id="dl-existing-tags"></datalist>
+                </div>
+                <div id="star-tag-notice" style="display:none;background:rgba(234,179,8,0.12);border:1px solid rgba(234,179,8,0.4);border-radius:6px;padding:6px 10px;font-size:11px;color:#fde047;">
+                    🛡️ <b>Statut ⭐</b> : La carte reste sur son compte actuel. Tout tag automatique de compte (<code>📦 Pour ...</code>) est supprimé.
+                </div>
+            </div>
+
+            <!-- SECTION 2 : RÈGLE / DOSSIER -->
+            <div id="batch-mode-rule-box" style="display:none;flex-direction:column;gap:10px;">
+                <div>
+                    <label class="form-label">Sélectionner un dossier ou une règle d'attribution :</label>
+                    <select id="sel-batch-rule-node" class="select" style="width:100%;font-weight:700;"></select>
+                </div>
+                <div id="batch-rule-details-card" style="background:rgba(30,41,59,0.7);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:11px;color:#cbd5e1;">
+                    <div id="batch-rule-summary-text">—</div>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer;">
+                    <input type="checkbox" id="chk-batch-remove-subcategories" checked>
+                    <span>Supprimer les sous-tags rattachés pour éviter les doublons sur le compte</span>
+                </label>
+            </div>
+
+            <!-- SECTION PORTÉE / INTERVALLE -->
+            <div style="background:rgba(15,23,42,0.6);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:4px;">
+                <label class="form-label" style="margin-bottom:6px;">Portée du lot à tagger :</label>
+                <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                        <input type="radio" name="rad-batch-scope" value="page" checked>
+                        <span>📄 Cette page uniquement (<strong id="lbl-batch-scope-page">500</strong> cartes)</span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                        <input type="radio" name="rad-batch-scope" value="range">
+                        <span>🎯 Intervalle personnalisé : de</span>
+                        <input type="number" id="inp-batch-range-start" min="1" value="1" style="width:60px;padding:2px 4px;font-size:11px;background:#1e293b;border:1px solid var(--border);color:#fff;border-radius:4px;">
+                        <span>à</span>
+                        <input type="number" id="inp-batch-range-end" min="1" value="500" style="width:60px;padding:2px 4px;font-size:11px;background:#1e293b;border:1px solid var(--border);color:#fff;border-radius:4px;">
+                    </label>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                        <input type="radio" name="rad-batch-scope" value="all">
+                        <span>🌐 Tout le lot filtré (<strong id="lbl-batch-scope-all">0</strong> cartes)</span>
+                    </label>
+                </div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">
+                <input type="checkbox" id="chk-batch-remove-tri" checked>
+                <span>Retirer simultanément le tag <code>tri</code> / <code>à trier</code> sur ces cartes</span>
+            </label>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--border);padding-top:12px;">
+                <button type="button" class="btn ghost" id="btn-cancel-batch-tag">Annuler</button>
+                <button type="button" class="btn" id="btn-confirm-batch-tag">👁️ Prévisualiser (Dry-Run)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODALE D : PRÉPARATION DES SMART TRADES (LOTS 50 / 50)       -->
+    <!-- ============================================================ -->
+    <div class="modal-overlay" id="modal-smart-trades">
+        <div class="modal-box" style="max-width:920px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <h3 style="margin:0;font-size:16px;">🤝 Smart Trades 50/50 — Préparation des Échanges Inter-Comptes</h3>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">
+                        Découpage automatique par tranches de 50 cartes maximum (50 cartes taguées pour le collectionneur contre 50 doublons/cartes C du compte cible).
+                    </div>
+                </div>
+                <button type="button" class="btn ghost" id="btn-close-smart-trades" style="padding:4px 9px;">✕</button>
+            </div>
+            <div id="smart-trades-container" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;max-height:480px;padding-right:4px;"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:12px;">
+                <span style="font-size:11px;color:var(--text-muted);" id="smart-trades-summary-lbl">0 lot(s) prêt(s)</span>
+                <div style="display:flex;gap:10px;">
+                    <button type="button" class="btn ghost" id="btn-copy-all-trades-json">📋 Copier tous les payloads JSON</button>
+                    <button type="button" class="btn" id="btn-close-smart-trades-bottom">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE 1 : PRÉVISUALISATION DRY-RUN OBLIGATOIRE AVANT ÉCRITURE SUPABASE -->
+    <div class="modal-overlay" id="modal-dryrun">
+        <div class="modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="margin:0;font-size:16px;">🛡️ Prévisualisation Dry-Run (Avant écriture Supabase)</h3>
+                <span class="pill" id="dryrun-count-pill">0 opérations</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);">
+                Vérifiez les attributions de tags et les suppressions du tag <code>tri</code> avant envoi par lots de 100 vers <code>/rest/v1/user_card_tags</code>.
+            </div>
+            <div id="dryrun-list" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;max-height:420px;padding-right:4px;"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:12px;">
+                <span style="font-size:11px;color:var(--text-muted);">Protection anti-403 RLS par bisection active.</span>
+                <div style="display:flex;gap:10px;">
+                    <button class="btn ghost" id="btn-dryrun-cancel">Annuler</button>
+                    <button class="btn success" id="btn-dryrun-commit">🚀 Confirmer et Écrire dans Supabase</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE 2 : GARDE-FOU ANTI-BAN (FOCUS / BLUR WINDOW GUARD) -->
+    <div class="modal-overlay" id="modal-focus-guard">
+        <div class="modal-box" style="max-width:480px;border-color:var(--amber);text-align:center;">
+            <div style="font-size:36px;">⚠️</div>
+            <h3 style="margin:0;color:#fcd34d;">Sécurité Anti-Ban : File de Prix Interrompue</h3>
+            <p style="color:var(--text-muted);line-height:1.5;margin:0;">
+                Vous avez quitté, minimisé ou changé le focus de la fenêtre pendant l'interrogation du marché.
+                Pour éviter toute requête fantôme en arrière-plan et tout code <strong>HTTP 429</strong>, la file a été immédiatement gelée.
+            </p>
+            <div style="display:flex;justify-content:center;gap:10px;margin-top:8px;">
+                <button class="btn danger" id="btn-guard-confirm-stop" style="width:100%;justify-content:center;">
+                    🛑 Couper définitivement la file de prix (Sécurité stricte)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODALE E : ATELIER HIÉRARCHIQUE (ARBRE DE RÔLES / ACCORDÉON / MATRICE) -->
+    <!-- ============================================================ -->
+    <div class="modal-overlay" id="modal-hierarchy-studio">
+        <div class="modal-box" style="max-width:1360px;width:96vw;height:90vh;max-height:90vh;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <h3 style="margin:0;font-size:16px;">🌳 Architecture Hiérarchique des Meta-Tags & Exceptions</h3>
+                    <div class="hierarchy-tabs">
+                        <button type="button" class="hierarchy-tab-btn active" data-hview="canvas">🕸️ Option 1 : Arbre de Rôles (Canvas)</button>
+                        <button type="button" class="hierarchy-tab-btn" data-hview="tree">📁 Option 2 : Accordéon VS Code</button>
+                        <button type="button" class="hierarchy-tab-btn" data-hview="matrix">🎛️ Option 3 : Matrice par Compte</button>
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <button type="button" class="btn ghost" id="btn-h-init-presets" style="border-color:#eab308;color:#fde047;" title="Injecte automatiquement '⭐' et '💰' sur tous les comptes">⭐ Initialiser Statuts Globaux</button>
+                    <button type="button" class="btn ghost" id="btn-h-sync-tags" style="border-color:#38bdf8;color:#7dd3fc;">⚡ Sync Tags Comptes</button>
+                    <button type="button" class="btn" id="btn-h-new-supergroup">👑 + Super-Groupe Racine</button>
+                    <button type="button" class="btn ghost" id="btn-close-hierarchy-studio">✕ Fermer</button>
+                </div>
+            </div>
+
+            <div class="hierarchy-workspace">
+                <!-- Zone centrale dynamique selon l'onglet choisi (Canvas / Tree / Matrice) -->
+                <div class="node-canvas-viewport" id="hierarchy-Stage-Container"></div>
+
+                <!-- Panneau latéral droit : Inspecteur du Nœud sélectionné -->
+                <aside class="inspector-panel" id="hierarchy-Inspector-Panel">
+                    <div style="color:var(--text-muted);text-align:center;padding:40px 10px;">
+                        Sélectionnez un Super-Groupe ou un Sous-Groupe à gauche pour configurer ses tags liés, sa distribution globale ou sa règle d'exception.
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+
+    <script src="./triage-engine.js"></script>
+    <script>
+    (function() {
+        'use strict';
+
+        const PALETTE = ['#6366f1', '#38bdf8', '#10b981', '#f59e0b', '#ec4899', '#a855f7', '#ef4444', '#14b8a6'];
+
+        const state = {
+            accounts: [],
+            selectedAccountIds: new Set(),
+            accountsData: {},
+            allCards: [],
+            hubCollections: [],
+            synergyMap: new Map(),
+            prices: {},
+            config: { metaTags: [], routingRules: [], targetTriTagNames: ['tri', 'à trier', 'a trier'], ignoredWords: [] },
+            activeNlpToken: null,
+            contextNlpToken: null,
+            pendingDryRunPlan: [],
+            editingMetaTagIndex: null,
+            editingRouteIndex: null,
+            selectedMetaColor: '#6366f1',
+            selectedRouteColor: '#f59e0b',
+            batchTargetCards: [],
+            currentPage: 1,
+            pageSize: 500
+        };
+
+        function logExec(msg, level = 'info') {
+            const box = document.getElementById('execution-log');
+            if (!box) return;
+            const colors = { info: '#cbd5e1', ok: '#34d399', warn: '#fbbf24', err: '#f87171' };
+            const ts = new Date().toLocaleTimeString('fr-FR');
+            const line = document.createElement('div');
+            line.style.color = colors[level] || colors.info;
+            line.textContent = `[${ts}] ${msg}`;
+            box.appendChild(line);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        function renderColorSwatches(containerId, currentColor, onSelect) {
+            const box = document.getElementById(containerId);
+            if (!box) return;
+            box.innerHTML = PALETTE.map(c => `
+                <div class="color-swatch ${c.toLowerCase() === currentColor.toLowerCase() ? 'active' : ''}"
+                     style="background:${c};" data-color="${c}"></div>
+            `).join('');
+            box.querySelectorAll('.color-swatch').forEach(el => {
+                el.addEventListener('click', () => {
+                    onSelect(el.dataset.color);
+                    renderColorSwatches(containerId, el.dataset.color, onSelect);
+                });
+            });
+        }
+
+        // Contrôleur de prix avec Garde-Fou Focus/Blur
+        const priceController = new WMTriageEngine.SafePriceQueueController({
+            fetchPriceFn: (accountId, cardId, cardTitle) =>
+                window.wmTriageAPI.fetchMarketPrice(accountId, cardId, cardTitle),
+            onProgress: ({ running, loaded, total, currentTitle }) => {
+                const bar = document.getElementById('price-queue-bar');
+                const txt = document.getElementById('price-queue-text');
+                if (running) {
+                    bar.style.display = 'flex';
+                    txt.textContent = `💰 Scan Marché : ${loaded}/${total} — "${currentTitle || ''}"`;
+                } else {
+                    bar.style.display = 'none';
+                }
+                document.getElementById('hdr-prices-pill').textContent = `${Object.keys(state.prices).length} prix en cache`;
+                renderCardsTable();
+            },
+            onFocusPause: () => {
+                document.getElementById('modal-focus-guard').style.display = 'flex';
+            },
+            onLog: (m) => logExec(m, m.includes('⚠️') || m.includes('🚨') ? 'warn' : 'info')
+        });
+
+        async function bootStudio() {
+            logExec('🚀 Initialisation de WikiM Triage Studio...');
+            const init = await window.wmTriageAPI.getInitState();
+            state.accounts = init.accounts || [];
+            if (init.config) {
+                state.config = {
+                    metaTags: Array.isArray(init.config.metaTags) ? init.config.metaTags : [],
+                    routingRules: Array.isArray(init.config.routingRules) ? init.config.routingRules : [],
+                    targetTriTagNames: Array.isArray(init.config.targetTriTagNames) ? init.config.targetTriTagNames : ['tri', 'à trier', 'a trier'],
+                    ignoredWords: Array.isArray(init.config.ignoredWords) ? init.config.ignoredWords : []
+                };
+            }
+            state.accounts.forEach(a => state.selectedAccountIds.add(a.id));
+
+            renderAccountsSidebar();
+            renderMetaTagsAndRoutingSidebar();
+            await reloadSelectedInventories();
+        }
+
+        let isSyncingInventory = false;
+
+        // Branchement du listener de progression IPC temps réel
+        if (window.wmTriageAPI && typeof window.wmTriageAPI.onLoadProgress === 'function') {
+            window.wmTriageAPI.onLoadProgress((prog) => {
+                const bar = document.getElementById('sync-progress-bar');
+                const textEl = document.getElementById('sync-progress-text');
+                const pctEl = document.getElementById('sync-progress-percent');
+                const fillEl = document.getElementById('sync-progress-fill');
+                if (!bar || !textEl || !pctEl || !fillEl) return;
+
+                bar.style.display = 'block';
+                textEl.textContent = prog.message || 'Synchronisation en cours...';
+                pctEl.textContent = `${prog.percent || 0}%`;
+                fillEl.style.width = `${Math.min(100, Math.max(0, prog.percent || 0))}%`;
+            });
+        }
+
+        async function reloadSelectedInventories() {
+            // VERROU ANTI-DOUBLE-CLIC & IN-FLIGHT DÉDUPLICATION
+            if (isSyncingInventory) {
+                logExec('⚠️ Synchronisation Supabase déjà en cours... Requête supplémentaire ignorée.', 'warn');
+                return;
+            }
+            isSyncingInventory = true;
+
+            const btnReload = document.getElementById('btn-reload-inventory');
+            if (btnReload) {
+                btnReload.disabled = true;
+                btnReload.textContent = '⏳ Chargement...';
+            }
+
+            const bar = document.getElementById('sync-progress-bar');
+            const textEl = document.getElementById('sync-progress-text');
+            const pctEl = document.getElementById('sync-progress-percent');
+            const fillEl = document.getElementById('sync-progress-fill');
+            if (bar && fillEl && pctEl && textEl) {
+                fillEl.style.width = '0%';
+                pctEl.textContent = '0%';
+                textEl.textContent = '⏳ Initialisation de la synchronisation Supabase...';
+                bar.style.display = 'block';
+            }
+
+            const ids = Array.from(state.selectedAccountIds);
+            logExec(`📥 Chargement des inventaires Supabase & locaux pour ${ids.length} compte(s)...`);
+            const t0 = performance.now();
+
+            try {
+                const payload = await window.wmTriageAPI.loadInventory(ids);
+                state.accountsData = payload.accountsData || {};
+                state.hubCollections = payload.hubCollections || [];
+                state.prices = payload.prices || {};
+                if (payload.config) {
+                    state.config = {
+                        ...state.config,
+                        ...payload.config,
+                        ignoredWords: Array.isArray(payload.config.ignoredWords) ? payload.config.ignoredWords : []
+                    };
+                }
+
+                const merged = [];
+                for (const accData of Object.values(state.accountsData)) {
+                    if (accData.error) {
+                        logExec(`⚠️ [${accData.account.username}] Erreur Supabase (${accData.error}) — fallback cache local utilisé.`, 'warn');
+                    }
+                    merged.push(...(accData.cards || []), ...(accData.orphans || []));
+                }
+
+                state.allCards = merged;
+                state.synergyMap = WMTriageEngine.computeSynergy5xMap(state.allCards, state.hubCollections);
+
+                const ms = Math.round(performance.now() - t0);
+                document.getElementById('hdr-stats-pill').textContent = `${state.allCards.length} cartes chargées`;
+                document.getElementById('hdr-prices-pill').textContent = `${Object.keys(state.prices).length} prix en cache`;
+                logExec(`✅ ${state.allCards.length} cartes synchronisées en ${ms} ms.`, 'ok');
+
+                if (fillEl && pctEl && textEl) {
+                    fillEl.style.width = '100%';
+                    pctEl.textContent = '100%';
+                    textEl.textContent = `✅ Synchronisation achevée (${state.allCards.length} cartes).`;
+                }
+
+                renderAccountsSidebar();
+                renderTagScopeSelector();
+                renderMetaFilterOptions();
+                renderMetaTagsAndRoutingSidebar();
+                renderNlpCloud();
+                renderCardsTable();
+            } catch (err) {
+                logExec(`❌ Erreur synchronisation : ${err.message}`, 'err');
+            } finally {
+                isSyncingInventory = false;
+                if (btnReload) {
+                    btnReload.disabled = false;
+                    btnReload.textContent = '🔄 Rafraîchir Supabase';
+                }
+                setTimeout(() => {
+                    const b = document.getElementById('sync-progress-bar');
+                    if (b && !isSyncingInventory) b.style.display = 'none';
+                }, 800);
+            }
+        }
+
+        /**
+         * Peuple le sélecteur flexible de tags en haut avec tous les vrais tags détectés sur les comptes
+         */
+        function renderTagScopeSelector() {
+            const sel = document.getElementById('sel-tag-scope');
+            const prevVal = sel.value || '__TRI_DEFAULT__';
+
+            const allTagNamesMap = new Map(); // lower -> displayName
+            for (const accData of Object.values(state.accountsData)) {
+                for (const t of (accData.tags || [])) {
+                    if (t && t.name) {
+                        const key = t.name.trim().toLowerCase();
+                        if (!allTagNamesMap.has(key)) allTagNamesMap.set(key, t.name.trim());
+                    }
+                }
+            }
+            for (const c of state.allCards) {
+                for (const t of (c.tags || [])) {
+                    if (t && t.name) {
+                        const key = t.name.trim().toLowerCase();
+                        if (!allTagNamesMap.has(key)) allTagNamesMap.set(key, t.name.trim());
+                    }
+                }
+            }
+
+            const sortedNames = Array.from(allTagNamesMap.entries()).sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+
+            sel.innerHTML = `
+                <option value="__TRI_DEFAULT__">🎯 Tag "tri" / "à trier" (Par défaut)</option>
+                <option value="__ALL__">🌐 Tous les tags (Sans restriction)</option>
+                <option value="__UNTAGGED__">⚪ Sans aucun tag (Cartes non taguées)</option>
+                <optgroup label="── Tags existants sur vos comptes ──">
+                    ${sortedNames.map(([lower, label]) => `<option value="tag:${escapeHtml(lower)}">🏷️ ${escapeHtml(label)}</option>`).join('')}
+                </optgroup>
+            `;
+
+            if ([...sel.options].some(o => o.value === prevVal)) {
+                sel.value = prevVal;
+            } else {
+                sel.value = '__TRI_DEFAULT__';
+            }
+
+            // Met aussi à jour la datalist pour la modale d'ajout de tag
+            const dl = document.getElementById('dl-existing-tags');
+            if (dl) {
+                dl.innerHTML = sortedNames.map(([, label]) => `<option value="${escapeHtml(label)}"></option>`).join('');
+            }
+        }
+
+        function cardMatchesTagScope(card, scopeVal) {
+            if (scopeVal === '__ALL__') return true;
+            if (scopeVal === '__UNTAGGED__') return !card.tags || card.tags.length === 0;
+            if (scopeVal === '__TRI_DEFAULT__') {
+                return WMTriageEngine.hasTriTag(card, state.config.targetTriTagNames);
+            }
+            if (scopeVal.startsWith('tag:')) {
+                const targetLower = scopeVal.slice(4);
+                return (card.tags || []).some(t => String(t.name || '').trim().toLowerCase() === targetLower);
+            }
+            return true;
+        }
+
+        function getBaseFilteredCards() {
+            const scopeVal = document.getElementById('sel-tag-scope').value;
+            const sortMode = document.getElementById('sel-sort').value;
+            const metaFilter = document.getElementById('sel-meta-filter').value;
+            const hideAlreadyTagged = document.getElementById('chk-hide-already-tagged').checked;
+            const q = document.getElementById('inp-search').value.trim().toLowerCase();
+            const ignoredSet = new Set((state.config.ignoredWords || []).map(w => w.toLowerCase()));
+
+            return state.allCards.filter(card => {
+                if (sortMode === 'orphans_only') return card.isOrphan;
+                if (card.isOrphan) return false;
+
+                if (!cardMatchesTagScope(card, scopeVal)) return false;
+
+                if (metaFilter !== 'all') {
+                    const hasMeta = (card.tags || []).some(t => {
+                        const mt = WMTriageEngine.resolveMetaTagForLocalTag(t.name, state.config.metaTags);
+                        return mt && mt.id === metaFilter;
+                    });
+                    if (!hasMeta) return false;
+                }
+
+                if (state.activeNlpToken) {
+                    const tokens = WMTriageEngine.tokenizeFrenchText(`${card.title} ${card.category} ${card.summary}`, ignoredSet);
+                    if (!tokens.includes(state.activeNlpToken)) return false;
+
+                    if (hideAlreadyTagged && WMTriageEngine.cardHasTagLinkedToToken(card, state.activeNlpToken, state.config)) {
+                        return false;
+                    }
+                }
+
+                if (q) {
+                    const hay = `${card.title} ${card.category} ${card.summary} ${card.accountUsername}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+
+                return true;
+            });
+        }
+
+        function getSortedCards() {
+            const list = getBaseFilteredCards();
+            const sortMode = document.getElementById('sel-sort').value;
+
+            return list.sort((a, b) => {
+                if (sortMode === 'rarity_desc') {
+                    return (WMTriageEngine.RARITY_RANK[b.rarity] || 0) - (WMTriageEngine.RARITY_RANK[a.rarity] || 0)
+                        || b.q_score - a.q_score;
+                }
+                if (sortMode === 'rarity_asc') {
+                    return (WMTriageEngine.RARITY_RANK[a.rarity] || 0) - (WMTriageEngine.RARITY_RANK[b.rarity] || 0)
+                        || b.q_score - a.q_score;
+                }
+                if (sortMode === 'qscore_desc') return (b.q_score || 0) - (a.q_score || 0);
+                if (sortMode === 'length_desc') return (b.content_length || 0) - (a.content_length || 0);
+                if (sortMode === 'power_desc') return ((b.atk + b.def) || 0) - ((a.atk + a.def) || 0);
+                if (sortMode === 'price_desc') {
+                    const pa = WMTriageEngine.getCachedCardPrice(a, state.prices) ?? -1;
+                    const pb = WMTriageEngine.getCachedCardPrice(b, state.prices) ?? -1;
+                    return pb - pa;
+                }
+                if (sortMode === 'synergy_5x') {
+                    const sa = state.synergyMap.get(String(a.cardId))?.totalCopies || 0;
+                    const sb = state.synergyMap.get(String(b.cardId))?.totalCopies || 0;
+                    return sb - sa;
+                }
+                return a.title.localeCompare(b.title, 'fr');
+            });
+        }
+
+        function renderAccountsSidebar() {
+            const container = document.getElementById('accounts-list');
+            let totalOrphans = 0;
+
+            container.innerHTML = state.accounts.map(acc => {
+                const isSel = state.selectedAccountIds.has(acc.id);
+                const accEntry = state.accountsData[acc.id];
+                const cardCount = accEntry ? accEntry.cards.length : acc.localCardCount;
+                const orphanCount = accEntry?.orphans?.length || 0;
+                totalOrphans += orphanCount;
+
+                return `
+                    <div class="acc-item ${isSel ? 'selected' : ''}" data-acc-id="${escapeHtml(acc.id)}">
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <span style="width:9px;height:9px;border-radius:50%;background:${escapeHtml(acc.color || '#6366f1')};"></span>
+                                <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(acc.username || acc.label)}</strong>
+                                <span style="font-size:10px;color:${acc.hasValidToken ? '#34d399' : '#fbbf24'};">${acc.hasValidToken ? '● JWT OK' : '○ Local'}</span>
+                            </div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
+                                🃏 ${cardCount} cartes ${orphanCount > 0 ? `• <span style="color:#f87171;font-weight:700;">${orphanCount} fantômes</span>` : ''}
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:4px;align-items:center;">
+                            ${orphanCount > 0 ? `
+                                <button class="btn danger" data-purge-acc="${escapeHtml(acc.id)}" style="padding:3px 6px;font-size:10px;" title="Purger définitivement les ${orphanCount} cartes fantômes de ${escapeHtml(acc.username || acc.label)}">🧹 ${orphanCount}</button>
+                            ` : ''}
+                            <button class="btn ghost" data-migrate-acc="${escapeHtml(acc.id)}" style="padding:4px 7px;font-size:10px;" title="Migrer / Réconcilier le cache local vers Supabase">☁️ Sync</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Mise à jour du bouton global de purge dans l'en-tête
+            const btnPurgeAll = document.getElementById('btn-purge-all-orphans');
+            const lblTotalOrphans = document.getElementById('lbl-total-orphans');
+            if (btnPurgeAll && lblTotalOrphans) {
+                lblTotalOrphans.textContent = totalOrphans;
+                btnPurgeAll.style.display = totalOrphans > 0 ? 'inline-flex' : 'none';
+            }
+
+            container.querySelectorAll('.acc-item').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    if (e.target.closest('[data-migrate-acc]') || e.target.closest('[data-purge-acc]')) return;
+                    const id = el.dataset.accId;
+                    if (state.selectedAccountIds.has(id) && state.selectedAccountIds.size > 1) {
+                        state.selectedAccountIds.delete(id);
+                    } else {
+                        state.selectedAccountIds.add(id);
+                    }
+                    reloadSelectedInventories();
+                });
+            });
+
+            // Purge individuelle par compte
+            container.querySelectorAll('[data-purge-acc]').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const id = btn.dataset.purgeAcc;
+                    const accEntry = state.accountsData[id];
+                    if (!accEntry || !Array.isArray(accEntry.orphans) || accEntry.orphans.length === 0) return;
+                    const uName = accEntry.account.username || accEntry.account.label;
+                    const ids = accEntry.orphans.map(o => o.userCardId);
+                    if (!confirm(`Purger définitivement ${ids.length} carte(s) fantôme(s) du cache local pour ${uName} ?`)) return;
+
+                    btn.disabled = true;
+                    btn.textContent = '⏳';
+                    try {
+                        const res = await window.wmTriageAPI.purgeOrphans(uName, ids);
+                        logExec(`🧹 [${uName}] ${res.removed || ids.length} cartes fantômes purgées du disque.`, 'ok');
+                        accEntry.orphans = [];
+                        state.allCards = state.allCards.filter(c => !(c.isOrphan && (c.accountId === id || c.accountUsername === uName)));
+                        renderAccountsSidebar();
+                        renderCardsTable();
+                    } catch (err) {
+                        logExec(`❌ Échec purge : ${err.message}`, 'err');
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
+            });
+
+            container.querySelectorAll('[data-migrate-acc]').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const id = btn.dataset.migrateAcc;
+                    btn.disabled = true;
+                    btn.textContent = '⏳';
+                    try {
+                        logExec(`☁️ Migration locale -> Supabase lancée pour ${id}...`);
+                        const res = await window.wmTriageAPI.migrateAccount(id);
+                        logExec(`✅ Migration terminée : ${res.syncedHubCards} entrées Hub, ${res.migratedTags} tags répliqués.`, 'ok');
+                        await reloadSelectedInventories();
+                    } catch (err) {
+                        logExec(`❌ Échec migration : ${err.message}`, 'err');
+                    } finally {
+                        btn.disabled = false;
+                        btn.textContent = '☁️ Sync';
+                    }
+                });
+            });
+        }
+
+        function renderNlpCloud() {
+            const scopeVal = document.getElementById('sel-tag-scope').value;
+            const hideAlreadyTagged = document.getElementById('chk-hide-already-tagged').checked;
+            const ignoredWords = state.config.ignoredWords || [];
+
+            const pool = state.allCards.filter(c => !c.isOrphan && cardMatchesTagScope(c, scopeVal));
+            const rawClusters = WMTriageEngine.analyzeLexicalOccurrences(pool, 55, ignoredWords);
+
+            // Si l'option "Masquer les cartes ayant déjà un tag lié à ce mot" est cochée, on recalcule le compteur utile
+            const clusters = rawClusters.map(item => {
+                if (!hideAlreadyTagged) return item;
+                const untaggedCount = pool.filter(c => {
+                    const tokens = WMTriageEngine.tokenizeFrenchText(`${c.title} ${c.category} ${c.summary}`);
+                    if (!tokens.includes(item.token)) return false;
+                    return !WMTriageEngine.cardHasTagLinkedToToken(c, item.token, state.config);
+                }).length;
+                return { ...item, count: untaggedCount };
+            }).filter(item => item.count >= 2);
+
+            const resetEl = document.getElementById('nlp-active-filter');
+            resetEl.style.display = state.activeNlpToken ? 'inline' : 'none';
+
+            const ignoredBadge = document.getElementById('nlp-ignored-badge');
+            if (ignoredWords.length > 0) {
+                ignoredBadge.style.display = 'inline';
+                ignoredBadge.textContent = `🚫 ${ignoredWords.length} ignoré(s)`;
+            } else {
+                ignoredBadge.style.display = 'none';
+            }
+
+            const container = document.getElementById('nlp-cloud-container');
+            if (clusters.length === 0) {
+                container.innerHTML = `<div style="color:var(--text-muted);font-size:11px;">Aucune occurrence récurrente non taguée détectée.</div>`;
+                return;
+            }
+
+            container.innerHTML = clusters.map(item => `
+                <span class="nlp-chip ${state.activeNlpToken === item.token ? 'active' : ''}" data-token="${escapeHtml(item.token)}">
+                    <span>${escapeHtml(item.token)}</span>
+                    <span class="nlp-count">${item.count}</span>
+                </span>
+            `).join('');
+
+            container.querySelectorAll('.nlp-chip').forEach(chip => {
+                // Clic gauche : filtrer par ce mot
+                chip.addEventListener('click', () => {
+                    const tok = chip.dataset.token;
+                    state.activeNlpToken = (state.activeNlpToken === tok) ? null : tok;
+                    renderNlpCloud();
+                    renderCardsTable();
+                });
+
+                // Clic droit : ouvrir le menu contextuel NLP
+                chip.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const tok = chip.dataset.token;
+                    state.contextNlpToken = tok;
+                    const menu = document.getElementById('nlp-context-menu');
+                    document.getElementById('ctx-word-title').textContent = `Mot sélectionné : "${tok}"`;
+                    menu.style.display = 'flex';
+                    menu.style.left = `${Math.min(e.clientX, window.innerWidth - 250)}px`;
+                    menu.style.top = `${Math.min(e.clientY, window.innerHeight - 140)}px`;
+                });
+            });
+        }
+
+        // Fermeture globale du menu contextuel au clic ailleurs
+        window.addEventListener('click', () => {
+            document.getElementById('nlp-context-menu').style.display = 'none';
+        });
+
+        function renderMetaFilterOptions() {
+            const sel = document.getElementById('sel-meta-filter');
+            const cur = sel.value;
+            sel.innerHTML = `<option value="all">🏷️ Tous les Groupes (Meta-Tags)</option>` +
+                (state.config.metaTags || []).map(mt => `<option value="${escapeHtml(mt.id)}">🔗 ${escapeHtml(mt.masterName)} (${(mt.aliases || []).join(', ')})</option>`).join('');
+            sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'all';
+        }
+
+        function renderCardsTable() {
+            const sorted = getSortedCards();
+            const totalCount = sorted.length;
+            document.getElementById('lbl-visible-count').textContent = totalCount;
+
+            const isOrphanView = document.getElementById('sel-sort').value === 'orphans_only';
+            document.getElementById('btn-purge-orphans').style.display = (isOrphanView && totalCount > 0) ? 'inline-flex' : 'none';
+
+            const container = document.getElementById('cards-list-container');
+            const pageSize = state.pageSize || 500;
+            const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+            if (state.currentPage > totalPages) state.currentPage = totalPages;
+            if (state.currentPage < 1) state.currentPage = 1;
+
+            const pageNumInput = document.getElementById('inp-page-num');
+            const pageTotalLbl = document.getElementById('lbl-page-total');
+            const btnPrev = document.getElementById('btn-page-prev');
+            const btnNext = document.getElementById('btn-page-next');
+
+            if (pageNumInput) pageNumInput.value = state.currentPage;
+            if (pageTotalLbl) pageTotalLbl.textContent = `/ ${totalPages} (${totalCount} cartes)`;
+            if (btnPrev) btnPrev.disabled = state.currentPage <= 1;
+            if (btnNext) btnNext.disabled = state.currentPage >= totalPages;
+
+            if (totalCount === 0) {
+                container.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:40px;">Aucune carte ne correspond aux critères sélectionnés.</div>`;
+                return;
+            }
+
+            const startIdx = (state.currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, totalCount);
+            const pageSlice = sorted.slice(startIdx, endIdx);
+
+            container.innerHTML = pageSlice.map(card => {
+                const price = WMTriageEngine.getCachedCardPrice(card, state.prices);
+                const syn = state.synergyMap.get(String(card.cardId));
+                const totalCopies = syn ? syn.totalCopies : 1;
+
+                return `
+                    <div class="card-row ${card.isOrphan ? 'orphan' : ''}">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                            <span class="rarity-badge r-${escapeHtml(card.rarity)}">${escapeHtml(card.rarity)}</span>
+                            <span style="padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;background:rgba(30,41,59,0.9);border:1px solid ${escapeHtml(card.accountColor || '#6366f1')};color:#e2e8f0;">
+                                👤 ${escapeHtml(card.accountUsername)}
+                            </span>
+                            <div style="min-width:0;flex:1;">
+                                <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                    ${escapeHtml(card.title)} ${card.is_shiny ? '✨' : ''}
+                                    ${card.isOrphan ? '<span style="color:#f87171;font-size:10px;margin-left:6px;">[FANTÔME LOCAL]</span>' : ''}
+                                </div>
+                                <div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                    ${escapeHtml(card.category || card.summary || '')}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+                            <span style="font-family:monospace;font-size:11px;color:#94a3b8;">
+                                Q:${card.q_score} • ⚔️${card.atk}/${card.def}
+                            </span>
+                            ${totalCopies >= 3 ? `
+                                <span style="padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;background:${totalCopies >= 5 ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)'};color:${totalCopies >= 5 ? '#34d399' : '#fcd34d'};">
+                                    🔥 ${totalCopies}x Hub
+                                </span>
+                            ` : ''}
+                            <span style="font-family:monospace;font-size:11px;font-weight:700;color:#fbbf24;min-width:62px;text-align:right;">
+                                ${price !== null ? `${Math.round(price)} WB` : '— WB'}
+                            </span>
+                            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                                ${(card.tags || []).map(t => {
+                                    const tName = String(t.name || '').trim();
+                                    const mt = WMTriageEngine.resolveMetaTagForLocalTag(tName, state.config.metaTags);
+                                    const isStar = tName === '⭐' || tName.startsWith('⭐');
+                                    const isSell = tName === '💰' || tName.startsWith('💰');
+                                    const badgeBg = isStar ? '#eab308' : (isSell ? '#10b981' : (t.color || '#6366f1'));
+                                    const textColor = (isStar || isSell) ? '#000' : '#fff';
+
+                                    return `<span class="tag-pill" style="background:${escapeHtml(badgeBg)};color:${textColor};font-weight:700;" title="${mt ? 'Groupe: ' + escapeHtml(mt.masterName) : ''}">
+                                        ${escapeHtml(tName)}${mt ? ' 🔗' : ''}
+                                    </span>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMetaTagsAndRoutingSidebar() {
+            const metaBox = document.getElementById('metatags-list');
+            if (!metaBox) return;
+            const metaList = state.config.metaTags || [];
+
+            if (metaList.length === 0) {
+                metaBox.innerHTML = `<div style="color:var(--text-muted);font-size:11px;text-align:center;padding:16px 6px;">Aucun groupe défini. Cliquez sur <b>+ Groupe</b> pour lier ou créer des tags inter-comptes.</div>`;
+            } else {
+                metaBox.innerHTML = metaList.map((mt, idx) => `
+                    <div style="background:rgba(30,41,59,0.55);border:1px solid var(--border);border-left:4px solid ${escapeHtml(mt.color || '#6366f1')};border-radius:8px;padding:8px 10px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong>🔗 ${escapeHtml(mt.masterName)}</strong>
+                            <div style="display:flex;gap:4px;">
+                                <button class="btn ghost" data-edit-meta="${idx}" style="padding:2px 6px;font-size:10px;">✏️</button>
+                                <button class="btn danger" data-del-meta="${idx}" style="padding:2px 6px;font-size:10px;">✕</button>
+                            </div>
+                        </div>
+                        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
+                            Tags liés : <code>${escapeHtml((mt.aliases || []).join(', '))}</code>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            metaBox.querySelectorAll('[data-edit-meta]').forEach(btn => {
+                btn.addEventListener('click', () => openMetaTagModal(Number(btn.dataset.editMeta)));
+            });
+            metaBox.querySelectorAll('[data-del-meta]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    state.config.metaTags.splice(Number(btn.dataset.delMeta), 1);
+                    await window.wmTriageAPI.saveConfig(state.config);
+                    renderMetaTagsAndRoutingSidebar();
+                    renderMetaFilterOptions();
+                    renderCardsTable();
+                });
+            });
+
+            const routeBox = document.getElementById('routing-list');
+            const routes = state.config.routingRules || [];
+
+            if (routes.length === 0) {
+                routeBox.innerHTML = `<div style="color:var(--text-muted);font-size:11px;text-align:center;padding:16px 6px;">Aucune cible configurée. Cliquez sur <b>+ Cible</b> pour définir un compte collectionneur.</div>`;
+            } else {
+                routeBox.innerHTML = routes.map((r, idx) => `
+                    <div style="background:rgba(30,41,59,0.55);border:1px solid var(--border);border-left:4px solid ${escapeHtml(r.consolidatedTagColor || '#f59e0b')};border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="font-weight:800;color:#f8fafc;">🎯 Cible : ${escapeHtml(r.collectorUsername)}</span>
+                            <div style="display:flex;gap:4px;">
+                                <button class="btn ghost" data-edit-route="${idx}" style="padding:2px 6px;font-size:10px;">✏️</button>
+                                <button class="btn danger" data-del-route="${idx}" style="padding:2px 6px;font-size:10px;">✕</button>
+                            </div>
+                        </div>
+                        <div style="font-size:11px;">
+                            Tag sur autres comptes → <span class="tag-pill" style="background:${escapeHtml(r.consolidatedTagColor || '#f59e0b')};">${escapeHtml(r.consolidatedTagName)}</span>
+                        </div>
+                        <div style="font-size:11px;color:var(--text-muted);">
+                            Groupes : <b>${escapeHtml((r.themes || []).join(', ') || '—')}</b><br>
+                            Mots-clés : <code>${escapeHtml((r.keywords || []).join(', ') || '—')}</code>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            routeBox.querySelectorAll('[data-edit-route]').forEach(btn => {
+                btn.addEventListener('click', () => openRouteModal(Number(btn.dataset.editRoute)));
+            });
+            routeBox.querySelectorAll('[data-del-route]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    state.config.routingRules.splice(Number(btn.dataset.delRoute), 1);
+                    await window.wmTriageAPI.saveConfig(state.config);
+                    renderMetaTagsAndRoutingSidebar();
+                });
+            });
+        }
+
+        // ============================================================
+        // LOGIQUE DE LA MODALE A : + GROUPE (META-TAG & MAPPING)
+        // ============================================================
+        async function openMetaTagModal(editIndex = null) {
+            state.editingMetaTagIndex = editIndex;
+            const existing = editIndex !== null ? state.config.metaTags[editIndex] : null;
+
+            // S'assurer que les tags des comptes sont disponibles
+            const hasAnyTags = Object.values(state.accountsData || {}).some(d => d.tags && d.tags.length > 0);
+            if (!hasAnyTags && window.wmTriageAPI && typeof window.wmTriageAPI.syncAccountTags === 'function') {
+                try {
+                    const ids = state.accounts.map(a => a.id);
+                    const res = await window.wmTriageAPI.syncAccountTags(ids);
+                    for (const [accId, data] of Object.entries(res.tagsByAccount || {})) {
+                        if (!state.accountsData[accId]) {
+                            state.accountsData[accId] = { account: data.account, tags: [], cards: [], orphans: [] };
+                        }
+                        state.accountsData[accId].tags = data.tags || [];
+                    }
+                } catch (e) {
+                    console.warn('[TriageUI] Sync tags pour modale Groupe :', e);
+                }
+            }
+
+            document.getElementById('metatag-modal-title').textContent = existing
+                ? `✏️ Modifier le Groupe "${existing.masterName}"`
+                : '🔗 Nouveau Groupe Général (Meta-Tag)';
+
+            document.getElementById('inp-meta-name').value = existing ? existing.masterName : '';
+            state.selectedMetaColor = existing?.color || '#6366f1';
+
+            renderColorSwatches('meta-color-palette', state.selectedMetaColor, (c) => {
+                state.selectedMetaColor = c;
+            });
+
+            const existingAliasesSet = new Set((existing?.aliases || []).map(a => a.toLowerCase().trim()));
+            const mapBox = document.getElementById('meta-accounts-mapping');
+
+            mapBox.innerHTML = state.accounts.map(acc => {
+                const accTags = state.accountsData[acc.id]?.tags || [];
+                const matchedTag = accTags.find(t => existingAliasesSet.has(t.name.toLowerCase().trim()));
+
+                return `
+                    <div style="background:rgba(30,41,59,0.65);border:1px solid var(--border);border-radius:8px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                        <div style="display:flex;align-items:center;gap:6px;min-width:140px;">
+                            <span style="width:9px;height:9px;border-radius:50%;background:${escapeHtml(acc.color || '#6366f1')};"></span>
+                            <strong>${escapeHtml(acc.username || acc.label)}</strong>
+                        </div>
+                        <select class="select" data-meta-acc-select="${escapeHtml(acc.id)}" style="flex:1;min-width:170px;">
+                            <option value="">— Aucun tag existant sélectionné —</option>
+                            ${accTags.map(t => `
+                                <option value="${escapeHtml(t.name)}" ${matchedTag && matchedTag.id === t.id ? 'selected' : ''}>
+                                    🏷️ ${escapeHtml(t.name)}
+                                </option>
+                            `).join('')}
+                        </select>
+                        <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#34d399;cursor:pointer;">
+                            <input type="checkbox" data-meta-acc-create="${escapeHtml(acc.id)}" ${!matchedTag && acc.hasValidToken ? 'checked' : ''} ${!acc.hasValidToken ? 'disabled' : ''}>
+                            <span>✨ Créer le tag sur ce compte</span>
+                        </label>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('inp-meta-extra-aliases').value = existing ? (existing.aliases || []).join(', ') : '';
+            document.getElementById('modal-metatag').style.display = 'flex';
+        }
+
+        document.getElementById('btn-add-metatag')?.addEventListener('click', () => openMetaTagModal(null));
+        document.getElementById('btn-close-metatag-modal').addEventListener('click', () => {
+            document.getElementById('modal-metatag').style.display = 'none';
+        });
+        document.getElementById('btn-cancel-metatag').addEventListener('click', () => {
+            document.getElementById('modal-metatag').style.display = 'none';
+        });
+
+        document.getElementById('btn-save-metatag').addEventListener('click', async () => {
+            const masterName = document.getElementById('inp-meta-name').value.trim();
+            if (!masterName) {
+                logExec('⚠️ Veuillez saisir un nom pour le Groupe (Master Tag).', 'warn');
+                return;
+            }
+
+            const btn = document.getElementById('btn-save-metatag');
+            btn.disabled = true;
+            btn.textContent = '⏳ Création & Sauvegarde...';
+
+            try {
+                const aliasSet = new Set([masterName]);
+                const extraRaw = document.getElementById('inp-meta-extra-aliases').value;
+                extraRaw.split(',').map(s => s.trim()).filter(Boolean).forEach(a => aliasSet.add(a));
+
+                // 1. Collecte des tags liés par compte
+                document.querySelectorAll('[data-meta-acc-select]').forEach(sel => {
+                    if (sel.value.trim()) aliasSet.add(sel.value.trim());
+                });
+
+                // 2. Création à la volée sur les comptes cochés via ensureTag
+                const createChecks = document.querySelectorAll('[data-meta-acc-create]:checked');
+                for (const chk of createChecks) {
+                    const accId = chk.dataset.metaAccCreate;
+                    try {
+                        const created = await window.wmTriageAPI.ensureTag(accId, masterName, state.selectedMetaColor);
+                        if (created && created.name) {
+                            aliasSet.add(created.name);
+                            logExec(`🏷️ Tag "${created.name}" assuré/créé sur le compte ${accId}.`, 'ok');
+                        }
+                    } catch (e) {
+                        logExec(`⚠️ Impossible de créer le tag sur ${accId} : ${e.message}`, 'warn');
+                    }
+                }
+
+                const newMetaObj = {
+                    id: state.editingMetaTagIndex !== null
+                        ? state.config.metaTags[state.editingMetaTagIndex].id
+                        : ('meta_' + Date.now()),
+                    masterName,
+                    color: state.selectedMetaColor,
+                    aliases: Array.from(aliasSet)
+                };
+
+                if (state.editingMetaTagIndex !== null) {
+                    state.config.metaTags[state.editingMetaTagIndex] = newMetaObj;
+                } else {
+                    state.config.metaTags.push(newMetaObj);
+                }
+
+                await window.wmTriageAPI.saveConfig(state.config);
+                document.getElementById('modal-metatag').style.display = 'none';
+                await reloadSelectedInventories();
+                logExec(`✅ Groupe "${masterName}" enregistré avec ${newMetaObj.aliases.length} alias.`, 'ok');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '💾 Enregistrer le Groupe & Créer les tags';
+            }
+        });
+
+        // ============================================================
+        // LOGIQUE DE LA MODALE B : + CIBLE (COMPTE COLLECTIONNEUR)
+        // ============================================================
+        function openRouteModal(editIndex = null, prefilledKeyword = null) {
+            state.editingRouteIndex = editIndex;
+            const existing = editIndex !== null ? state.config.routingRules[editIndex] : null;
+
+            document.getElementById('route-modal-title').textContent = existing
+                ? `✏️ Modifier la Cible "${existing.collectorUsername}"`
+                : '📦 Nouvelle Cible Collectionneur (Smart Routing)';
+
+            const collectorSel = document.getElementById('sel-route-collector');
+            collectorSel.innerHTML = state.accounts.map(acc => {
+                const uName = acc.username || acc.label;
+                return `<option value="${escapeHtml(uName)}" ${existing && existing.collectorUsername === uName ? 'selected' : ''}>👤 ${escapeHtml(uName)}</option>`;
+            }).join('');
+
+            const updateDefaultConsolidatedTag = () => {
+                const inp = document.getElementById('inp-route-tag');
+                if (!existing && (!inp.value || inp.value.startsWith('📦 Pour '))) {
+                    inp.value = `📦 Pour ${collectorSel.value}`;
+                }
+            };
+            collectorSel.onchange = updateDefaultConsolidatedTag;
+
+            document.getElementById('inp-route-tag').value = existing
+                ? existing.consolidatedTagName
+                : `📦 Pour ${collectorSel.value || 'Collectionneur'}`;
+
+            state.selectedRouteColor = existing?.consolidatedTagColor || '#f59e0b';
+            renderColorSwatches('route-color-palette', state.selectedRouteColor, (c) => {
+                state.selectedRouteColor = c;
+            });
+
+            const activeThemes = new Set(existing?.themes || []);
+            const metaCheckContainer = document.getElementById('route-metatags-checkboxes');
+            if ((state.config.metaTags || []).length === 0) {
+                metaCheckContainer.innerHTML = `<span style="font-size:11px;color:var(--text-muted);">Aucun Groupe (Meta-Tag) créé pour le moment. Vous pouvez utiliser les mots-clés ci-dessous.</span>`;
+            } else {
+                metaCheckContainer.innerHTML = state.config.metaTags.map(mt => `
+                    <label style="display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,0.8);padding:5px 10px;border-radius:6px;border:1px solid ${escapeHtml(mt.color || '#6366f1')};cursor:pointer;font-size:11px;font-weight:700;">
+                        <input type="checkbox" data-route-theme="${escapeHtml(mt.masterName)}" ${activeThemes.has(mt.masterName) ? 'checked' : ''}>
+                        <span>${escapeHtml(mt.masterName)}</span>
+                    </label>
+                `).join('');
+            }
+
+            const kwList = existing ? [...(existing.keywords || [])] : [];
+            if (prefilledKeyword && !kwList.includes(prefilledKeyword)) kwList.push(prefilledKeyword);
+            document.getElementById('inp-route-keywords').value = kwList.join(', ');
+
+            document.getElementById('modal-route').style.display = 'flex';
+        }
+
+        document.getElementById('btn-add-route')?.addEventListener('click', () => openRouteModal(null));
+        document.getElementById('btn-close-route-modal')?.addEventListener('click', () => {
+            document.getElementById('modal-route').style.display = 'none';
+        });
+        document.getElementById('btn-cancel-route')?.addEventListener('click', () => {
+            document.getElementById('modal-route').style.display = 'none';
+        });
+
+        document.getElementById('btn-save-route')?.addEventListener('click', async () => {
+            const collectorUsername = document.getElementById('sel-route-collector').value.trim();
+            const consolidatedTagName = document.getElementById('inp-route-tag').value.trim();
+            if (!collectorUsername || !consolidatedTagName) {
+                logExec('⚠️ Veuillez renseigner le compte collectionneur et le nom du tag consolidé.', 'warn');
+                return;
+            }
+
+            const themes = Array.from(document.querySelectorAll('[data-route-theme]:checked')).map(el => el.dataset.routeTheme);
+            const keywords = document.getElementById('inp-route-keywords').value
+                .split(',')
+                .map(s => s.trim().toLowerCase())
+                .filter(Boolean);
+
+            const newRoute = {
+                id: state.editingRouteIndex !== null
+                    ? state.config.routingRules[state.editingRouteIndex].id
+                    : ('route_' + Date.now()),
+                collectorUsername,
+                consolidatedTagName,
+                consolidatedTagColor: state.selectedRouteColor,
+                themes,
+                keywords,
+                enabled: true
+            };
+
+            if (state.editingRouteIndex !== null) {
+                state.config.routingRules[state.editingRouteIndex] = newRoute;
+            } else {
+                state.config.routingRules.push(newRoute);
+            }
+
+            await window.wmTriageAPI.saveConfig(state.config);
+            document.getElementById('modal-route').style.display = 'none';
+            renderMetaTagsAndRoutingSidebar();
+            renderNlpCloud();
+            renderCardsTable();
+            logExec(`🎯 Cible "${collectorUsername}" enregistrée (Tag consolidé : "${consolidatedTagName}").`, 'ok');
+        });
+
+        // ============================================================
+        // ACTIONS DU MENU CONTEXTUEL NLP (CLIC DROIT SUR UN MOT)
+        // ============================================================
+        document.getElementById('ctx-btn-tag-lot').addEventListener('click', () => {
+            const word = state.contextNlpToken;
+            if (!word) return;
+            state.activeNlpToken = word;
+            renderNlpCloud();
+            renderCardsTable();
+            openBatchTagModal(getSortedCards().filter(c => !c.isOrphan), word);
+        });
+
+        document.getElementById('ctx-btn-route-word').addEventListener('click', () => {
+            const word = state.contextNlpToken;
+            if (!word) return;
+            openRouteModal(null, word);
+        });
+
+        document.getElementById('ctx-btn-ignore-word').addEventListener('click', async () => {
+            const word = state.contextNlpToken;
+            if (!word) return;
+            if (!Array.isArray(state.config.ignoredWords)) state.config.ignoredWords = [];
+            if (!state.config.ignoredWords.includes(word)) {
+                state.config.ignoredWords.push(word);
+            }
+            if (state.activeNlpToken === word) state.activeNlpToken = null;
+            await window.wmTriageAPI.saveConfig(state.config);
+            logExec(`🚫 Mot "${word}" ajouté à la liste noire des occurrences ignorées.`, 'info');
+            renderNlpCloud();
+            renderCardsTable();
+        });
+
+        // Réinitialisation des mots ignorés au clic sur le badge rouge
+        document.getElementById('nlp-ignored-badge').addEventListener('click', async () => {
+            const list = (state.config.ignoredWords || []).join(', ');
+            if (confirm(`Mots ignorés actuels : ${list}\n\nVoulez-vous réinitialiser la liste des mots ignorés ?`)) {
+                state.config.ignoredWords = [];
+                await window.wmTriageAPI.saveConfig(state.config);
+                renderNlpCloud();
+                renderCardsTable();
+                logExec('♻️ Liste des mots ignorés réinitialisée.', 'ok');
+            }
+        });
+
+        // ============================================================
+        // MODALE C : TAGGER UN LOT (DIRECT OU SELON RÈGLES / DOSSIERS)
+        // ============================================================
+        let batchTagMode = 'direct';
+
+        function updateBatchRuleSummary() {
+            const sel = document.getElementById('sel-batch-rule-node');
+            const nodeId = sel.value;
+            const summaryEl = document.getElementById('batch-rule-summary-text');
+            if (!nodeId) {
+                summaryEl.textContent = 'Aucun dossier ou règle sélectionné.';
+                return;
+            }
+            const nodes = ensureNormalizedMetaTags();
+            const hierarchyMap = WMTriageEngine.buildMetaHierarchyMap(nodes);
+            const node = hierarchyMap.get(nodeId);
+            if (!node) return;
+            const chain = WMTriageEngine.getNodeAncestryChain(node.id, hierarchyMap);
+            const activeExcNode = chain.find(n => n.routingExceptions?.enabled) || node;
+            const exc = activeExcNode.routingExceptions || {};
+
+            let desc = `<div style="font-weight:700;color:#fcd34d;margin-bottom:4px;">📂 Chemin : ${chain.map(c => escapeHtml(c.name)).reverse().join(' > ')}</div>`;
+            if (exc.enabled && exc.action === 'ROUTE_TO_COLLECTOR' && exc.targetCollectorAccount) {
+                desc += `🎯 <b>Redirection active :</b> Si la carte est sur <b>${escapeHtml(exc.targetCollectorAccount)}</b> → reçoit le tag "<b>${escapeHtml(node.name)}</b>". Sur les autres alts → reçoit la redirection "<b>${escapeHtml(exc.consolidatedTagName || '📦 Pour ' + exc.targetCollectorAccount)}</b>".`;
+            } else {
+                desc += `🛡️ <b>Conservation locale :</b> Les cartes reçoivent le tag du dossier directement sur leur compte actuel sans transfert.`;
+            }
+            summaryEl.innerHTML = desc;
+        }
+
+        function openBatchTagModal(targetCards, suggestedWord = '') {
+            if (!targetCards || targetCards.length === 0) return;
+            state.batchTargetCards = targetCards;
+            document.getElementById('batch-tag-modal-title').textContent = `🏷️ Tagger ce lot (${targetCards.length} cartes filtrées)`;
+
+            const pageSize = state.pageSize || 500;
+            const startIdx = (state.currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, targetCards.length);
+            const pageCount = Math.max(0, endIdx - startIdx);
+
+            document.getElementById('lbl-batch-scope-page').textContent = pageCount;
+            document.getElementById('lbl-batch-scope-all').textContent = targetCards.length;
+
+            const rStart = document.getElementById('inp-batch-range-start');
+            const rEnd = document.getElementById('inp-batch-range-end');
+            if (rStart && rEnd) {
+                rStart.min = 1; rStart.max = targetCards.length; rStart.value = startIdx + 1;
+                rEnd.min = 1; rEnd.max = targetCards.length; rEnd.value = endIdx;
+            }
+
+            // Remplissage du select des nœuds / dossiers hiérarchiques
+            const selRule = document.getElementById('sel-batch-rule-node');
+            const nodes = ensureNormalizedMetaTags();
+            const hierarchyMap = WMTriageEngine.buildMetaHierarchyMap(nodes);
+            selRule.innerHTML = nodes.map(n => {
+                const chain = WMTriageEngine.getNodeAncestryChain(n.id, hierarchyMap);
+                const indent = '— '.repeat(Math.max(0, chain.length - 1));
+                const icon = n.isSuperGroup ? '👑' : (n.parentId ? '📁' : '🏷️');
+                return `<option value="${escapeHtml(n.id)}">${indent}${icon} ${escapeHtml(n.name)}</option>`;
+            }).join('');
+
+            updateBatchRuleSummary();
+
+            const defaultName = suggestedWord
+                ? suggestedWord.charAt(0).toUpperCase() + suggestedWord.slice(1)
+                : '';
+            document.getElementById('inp-batch-tag-name').value = defaultName;
+            document.getElementById('star-tag-notice').style.display = (defaultName === '⭐') ? 'block' : 'none';
+
+            // Onglet actif par défaut : Direct
+            batchTagMode = 'direct';
+            const btnDirect = document.getElementById('btn-tab-batch-direct');
+            const btnRule = document.getElementById('btn-tab-batch-rule');
+            btnDirect.classList.remove('ghost');
+            btnRule.classList.add('ghost');
+            document.getElementById('batch-mode-direct-box').style.display = 'flex';
+            document.getElementById('batch-mode-rule-box').style.display = 'none';
+
+            document.getElementById('modal-batch-tag').style.display = 'flex';
+        }
+
+        document.getElementById('btn-tab-batch-direct').addEventListener('click', () => {
+            batchTagMode = 'direct';
+            document.getElementById('btn-tab-batch-direct').classList.remove('ghost');
+            document.getElementById('btn-tab-batch-rule').classList.add('ghost');
+            document.getElementById('batch-mode-direct-box').style.display = 'flex';
+            document.getElementById('batch-mode-rule-box').style.display = 'none';
+        });
+
+        document.getElementById('btn-tab-batch-rule').addEventListener('click', () => {
+            batchTagMode = 'rule';
+            document.getElementById('btn-tab-batch-rule').classList.remove('ghost');
+            document.getElementById('btn-tab-batch-direct').classList.add('ghost');
+            document.getElementById('batch-mode-direct-box').style.display = 'none';
+            document.getElementById('batch-mode-rule-box').style.display = 'flex';
+            updateBatchRuleSummary();
+        });
+
+        document.getElementById('sel-batch-rule-node').addEventListener('change', updateBatchRuleSummary);
+
+        document.getElementById('btn-quick-tag-star').addEventListener('click', () => {
+            document.getElementById('inp-batch-tag-name').value = '⭐';
+            document.getElementById('star-tag-notice').style.display = 'block';
+        });
+
+        document.getElementById('btn-quick-tag-sell').addEventListener('click', () => {
+            document.getElementById('inp-batch-tag-name').value = '💰';
+            document.getElementById('star-tag-notice').style.display = 'none';
+        });
+
+        document.getElementById('inp-batch-tag-name').addEventListener('input', (e) => {
+            document.getElementById('star-tag-notice').style.display = (e.target.value.trim() === '⭐') ? 'block' : 'none';
+        });
+
+        document.getElementById('btn-batch-tag-selection').addEventListener('click', () => {
+            const visible = getSortedCards().filter(c => !c.isOrphan);
+            openBatchTagModal(visible, state.activeNlpToken || '');
+        });
+        document.getElementById('btn-close-batch-tag').addEventListener('click', () => {
+            document.getElementById('modal-batch-tag').style.display = 'none';
+        });
+        document.getElementById('btn-cancel-batch-tag').addEventListener('click', () => {
+            document.getElementById('modal-batch-tag').style.display = 'none';
+        });
+
+        document.getElementById('btn-confirm-batch-tag').addEventListener('click', () => {
+            if (!state.batchTargetCards || state.batchTargetCards.length === 0) return;
+
+            // Découpage selon la portée sélectionnée (page, intervalle personnalisé, ou tout)
+            const scopeMode = document.querySelector('input[name="rad-batch-scope"]:checked')?.value || 'page';
+            const allTarget = state.batchTargetCards;
+            let slice = [];
+
+            if (scopeMode === 'page') {
+                const pageSize = state.pageSize || 500;
+                const startIdx = (state.currentPage - 1) * pageSize;
+                const endIdx = Math.min(startIdx + pageSize, allTarget.length);
+                slice = allTarget.slice(startIdx, endIdx);
+            } else if (scopeMode === 'range') {
+                const s = Math.max(1, parseInt(document.getElementById('inp-batch-range-start').value, 10) || 1) - 1;
+                const e = Math.min(allTarget.length, parseInt(document.getElementById('inp-batch-range-end').value, 10) || allTarget.length);
+                slice = allTarget.slice(s, e);
+            } else {
+                slice = allTarget;
+            }
+
+            if (slice.length === 0) return;
+
+            const removeTri = document.getElementById('chk-batch-remove-tri').checked;
+            const triSet = new Set((state.config.targetTriTagNames || ['tri', 'à trier', 'a trier']).map(s => s.toLowerCase()));
+            let plan = [];
+
+            if (batchTagMode === 'direct') {
+                const tagName = document.getElementById('inp-batch-tag-name').value.trim();
+                if (!tagName) {
+                    alert('Veuillez spécifier un nom de tag ou cliquer sur un raccourci.');
+                    return;
+                }
+                const isStar = tagName === '⭐';
+                const tagColor = isStar ? '#eab308' : (tagName === '💰' ? '#10b981' : '#6366f1');
+
+                plan = slice.map(card => {
+                    const routingTag = (card.tags || []).find(t => String(t.name || '').startsWith('📦 Pour '));
+                    const triTag = (card.tags || []).find(t => triSet.has(String(t.name || '').toLowerCase()));
+                    // Si on pose ⭐ : on supprime obligatoirement tout tag d'acheminement automatique !
+                    const toRemove = (isStar && routingTag) ? routingTag : (removeTri ? triTag : null);
+
+                    return {
+                        enabled: true,
+                        card,
+                        tagToApplyName: tagName,
+                        tagToApplyColor: tagColor,
+                        tagToRemoveObj: toRemove,
+                        matchedReason: isStar ? 'Statut ⭐ (Garder sur ce compte)' : (tagName === '💰' ? 'Statut 💰 (Vente)' : `Lot direct "${tagName}"`)
+                    };
+                });
+            } else {
+                // Mode Règle / Dossier
+                const nodeId = document.getElementById('sel-batch-rule-node').value;
+                if (!nodeId) return;
+                const removeSub = document.getElementById('chk-batch-remove-subcategories').checked;
+                plan = WMTriageEngine.generateBatchTagPlanByRule(slice, nodeId, state.config, {
+                    removeTri,
+                    removeSubCategoryTags: removeSub
+                });
+            }
+
+            document.getElementById('modal-batch-tag').style.display = 'none';
+            openDryRunModal(plan);
+        });
+
+        // ============================================================
+        // MODALE D : SMART TRADES (PRÉPARATION DES LOTS 50 / 50)
+        // ============================================================
+        function openSmartTradesModal() {
+            const batches = WMTriageEngine.generateSmartTradeBatches50x50(state.allCards, state.config);
+            const container = document.getElementById('smart-trades-container');
+            const summaryLbl = document.getElementById('smart-trades-summary-lbl');
+
+            summaryLbl.textContent = `${batches.length} lot(s) d'échanges (max 50/50) préparé(s)`;
+
+            if (batches.length === 0) {
+                container.innerHTML = `
+                    <div style="padding:36px;text-align:center;color:var(--text-muted);">
+                        Aucun lot d'échange détecté.<br>
+                        Assurez-vous d'avoir configuré une <b>Cible Collectionneur</b> et appliqué les tags consolidés (ex: <code>📦 Pour Nono</code>) via le bouton <b>Calculer Smart Routing</b>.
+                    </div>
+                `;
+            } else {
+                container.innerHTML = batches.map((b, idx) => `
+                    <div style="background:rgba(30,41,59,0.6);border:1px solid var(--border);border-left:4px solid ${escapeHtml(b.consolidatedTagColor)};border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <span class="pill">Lot #${b.lotNumber}/${b.totalLotsForPair}</span>
+                                <strong style="font-size:13px;">📤 ${escapeHtml(b.senderUsername)} ➔ 🎯 ${escapeHtml(b.receiverUsername)}</strong>
+                                <span class="tag-pill" style="background:${escapeHtml(b.consolidatedTagColor)};">${escapeHtml(b.consolidatedTagName)}</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <span style="font-family:monospace;font-size:11px;color:${b.isBalanced50 ? '#34d399' : '#fbbf24'};">
+                                    ⚖️ ${b.offeredCards.length} envoyées / ${b.requestedFodderCards.length} doublons C/PC en retour
+                                </span>
+                                <button type="button" class="btn success" data-exec-trade="${idx}" style="padding:5px 10px;font-size:11px;">
+                                    ⚡ Prêt pour exécution (Copier Lot)
+                                </button>
+                            </div>
+                        </div>
+                        <div style="font-size:11px;color:var(--text-muted);display:grid;grid-template-columns:1fr 1fr;gap:10px;background:rgba(2,6,23,0.45);padding:8px;border-radius:7px;">
+                            <div>
+                                <b style="color:#e2e8f0;">Cartes transférées (${b.offeredCards.length}/50 max) :</b><br>
+                                ${b.offeredCards.slice(0, 6).map(c => `[${escapeHtml(c.rarity)}] ${escapeHtml(c.title)}`).join(', ')}
+                                ${b.offeredCards.length > 6 ? ` ... (+${b.offeredCards.length - 6} autres)` : ''}
+                            </div>
+                            <div>
+                                <b style="color:#e2e8f0;">Cartes poubelles/doublons de ${escapeHtml(b.receiverUsername)} (${b.requestedFodderCards.length}/50 max) :</b><br>
+                                ${b.requestedFodderCards.length === 0
+                                    ? '<span style="color:#f87171;">⚠️ Chargez le compte cible pour sélectionner ses doublons</span>'
+                                    : b.requestedFodderCards.slice(0, 6).map(c => `[${escapeHtml(c.rarity)}] ${escapeHtml(c.title)}`).join(', ') + (b.requestedFodderCards.length > 6 ? ` ... (+${b.requestedFodderCards.length - 6} autres)` : '')
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                container.querySelectorAll('[data-exec-trade]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const b = batches[Number(btn.dataset.execTrade)];
+                        const payload = {
+                            batchId: b.batchId,
+                            senderAccountId: b.senderAccountId,
+                            senderUsername: b.senderUsername,
+                            receiverUsername: b.receiverUsername,
+                            offeredUserCardIds: b.offeredCards.map(c => c.userCardId),
+                            requestedUserCardIds: b.requestedFodderCards.map(c => c.userCardId)
+                        };
+                        navigator.clipboard?.writeText(JSON.stringify(payload, null, 2));
+                        btn.textContent = '✅ Lot 50/50 copié & Prêt !';
+                        logExec(`🤝 Lot "${b.batchId}" (${b.offeredCards.length} vs ${b.requestedFodderCards.length} cartes) préparé dans le presse-papier.`, 'ok');
+                    });
+                });
+            }
+
+            document.getElementById('btn-copy-all-trades-json').onclick = () => {
+                const fullPayload = batches.map(b => ({
+                    batchId: b.batchId,
+                    senderUsername: b.senderUsername,
+                    receiverUsername: b.receiverUsername,
+                    offeredUserCardIds: b.offeredCards.map(c => c.userCardId),
+                    requestedUserCardIds: b.requestedFodderCards.map(c => c.userCardId)
+                }));
+                navigator.clipboard?.writeText(JSON.stringify(fullPayload, null, 2));
+                logExec(`📋 ${batches.length} lot(s) Smart Trades 50/50 copiés au format JSON.`, 'ok');
+            };
+
+            document.getElementById('modal-smart-trades').style.display = 'flex';
+        }
+
+        document.getElementById('btn-open-smart-trades').addEventListener('click', openSmartTradesModal);
+        document.getElementById('btn-close-smart-trades').addEventListener('click', () => {
+            document.getElementById('modal-smart-trades').style.display = 'none';
+        });
+        document.getElementById('btn-close-smart-trades-bottom').addEventListener('click', () => {
+            document.getElementById('modal-smart-trades').style.display = 'none';
+        });
+
+        // ============================================================
+        // MODALE DRY-RUN & EXÉCUTION SUPABASE
+        // ============================================================
+        function openDryRunModal(planItems) {
+            state.pendingDryRunPlan = planItems;
+            const modal = document.getElementById('modal-dryrun');
+            const listEl = document.getElementById('dryrun-list');
+            const pill = document.getElementById('dryrun-count-pill');
+
+            const renderPlanRows = () => {
+                const activeCount = state.pendingDryRunPlan.filter(p => p.enabled).length;
+                pill.textContent = `${activeCount} / ${state.pendingDryRunPlan.length} opérations actives`;
+
+                if (state.pendingDryRunPlan.length === 0) {
+                    listEl.innerHTML = `<div style="padding:30px;text-align:center;color:var(--text-muted);">Aucune modification à appliquer.</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = state.pendingDryRunPlan.map((item, idx) => `
+                    <div class="card-row" style="opacity:${item.enabled ? '1' : '0.45'};">
+                        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:0;">
+                            <input type="checkbox" data-dry-idx="${idx}" ${item.enabled ? 'checked' : ''}>
+                            <span class="rarity-badge r-${escapeHtml(item.card.rarity)}">${escapeHtml(item.card.rarity)}</span>
+                            <span style="font-weight:700;color:#38bdf8;">[${escapeHtml(item.card.accountUsername)}]</span>
+                            <span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.card.title)}</span>
+                            <span style="font-size:11px;color:var(--text-muted);">(${escapeHtml(item.matchedReason)})</span>
+                        </label>
+                        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
+                            ${item.tagToApplyName ? `
+                                <span class="tag-pill" style="background:${escapeHtml(item.tagToApplyColor)};">+ ${escapeHtml(item.tagToApplyName)}</span>
+                            ` : ''}
+                            ${item.tagToRemoveObj ? `
+                                <span class="tag-pill" style="background:#ef4444;color:#fff;">- ${escapeHtml(item.tagToRemoveObj.name)}</span>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+
+                listEl.querySelectorAll('[data-dry-idx]').forEach(chk => {
+                    chk.addEventListener('change', () => {
+                        state.pendingDryRunPlan[Number(chk.dataset.dryIdx)].enabled = chk.checked;
+                        renderPlanRows();
+                    });
+                });
+            };
+
+            renderPlanRows();
+            modal.style.display = 'flex';
+        }
+
+        async function commitDryRunPlan() {
+            const activeItems = state.pendingDryRunPlan.filter(p => p.enabled);
+            if (activeItems.length === 0) return;
+
+            const btn = document.getElementById('btn-dryrun-commit');
+            btn.disabled = true;
+            btn.textContent = '⏳ Écriture par lots (100 max)...';
+
+            try {
+                const opsByAccount = {};
+                const ensuredTagIds = new Map();
+
+                for (const item of activeItems) {
+                    const accId = item.card.accountId;
+                    if (!opsByAccount[accId]) opsByAccount[accId] = { toAdd: [], toRemove: [] };
+
+                    if (item.tagToApplyName) {
+                        const cacheKey = `${accId}_${item.tagToApplyName.toLowerCase()}`;
+                        if (!ensuredTagIds.has(cacheKey)) {
+                            const tagObj = await window.wmTriageAPI.ensureTag(accId, item.tagToApplyName, item.tagToApplyColor);
+                            ensuredTagIds.set(cacheKey, tagObj.id);
+                        }
+                        opsByAccount[accId].toAdd.push({
+                            user_card_id: item.card.userCardId,
+                            tag_id: ensuredTagIds.get(cacheKey)
+                        });
+                    }
+
+                    if (item.tagToRemoveObj && item.tagToRemoveObj.id) {
+                        opsByAccount[accId].toRemove.push({
+                            user_card_id: item.card.userCardId,
+                            tag_id: item.tagToRemoveObj.id
+                        });
+                    }
+                }
+
+                const t0 = performance.now();
+                const report = await window.wmTriageAPI.applyBatch(opsByAccount);
+                const ms = Math.round(performance.now() - t0);
+
+                for (const [accId, res] of Object.entries(report)) {
+                    logExec(`✅ [Compte ${accId}] +${res.addedCount} posés, -${res.removedCount} retirés (${res.rejectedCount} rejetés RLS) en ${ms}ms.`, 'ok');
+                }
+
+                document.getElementById('modal-dryrun').style.display = 'none';
+                await reloadSelectedInventories();
+            } catch (err) {
+                logExec(`❌ Erreur lors de l'application du lot Supabase : ${err.message}`, 'err');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🚀 Confirmer et Écrire dans Supabase';
+            }
+        }
+
+        // Écouteurs de pagination
+        document.getElementById('btn-page-prev').addEventListener('click', () => {
+            if (state.currentPage > 1) {
+                state.currentPage--;
+                renderCardsTable();
+                const container = document.getElementById('cards-list-container');
+                if (container) container.scrollTop = 0;
+            }
+        });
+
+        document.getElementById('btn-page-next').addEventListener('click', () => {
+            const sorted = getSortedCards();
+            const totalPages = Math.max(1, Math.ceil(sorted.length / (state.pageSize || 500)));
+            if (state.currentPage < totalPages) {
+                state.currentPage++;
+                renderCardsTable();
+                const container = document.getElementById('cards-list-container');
+                if (container) container.scrollTop = 0;
+            }
+        });
+
+        document.getElementById('inp-page-num').addEventListener('change', (e) => {
+            const val = parseInt(e.target.value, 10);
+            const sorted = getSortedCards();
+            const totalPages = Math.max(1, Math.ceil(sorted.length / (state.pageSize || 500)));
+            if (!isNaN(val) && val >= 1 && val <= totalPages) {
+                state.currentPage = val;
+                renderCardsTable();
+                const container = document.getElementById('cards-list-container');
+                if (container) container.scrollTop = 0;
+            } else {
+                e.target.value = state.currentPage;
+            }
+        });
+
+        // Écouteurs principaux de filtres (remise à page 1 automatique)
+        document.getElementById('sel-tag-scope').addEventListener('change', () => {
+            state.currentPage = 1;
+            renderNlpCloud();
+            renderCardsTable();
+        });
+        document.getElementById('chk-hide-already-tagged').addEventListener('change', () => {
+            renderNlpCloud();
+            renderCardsTable();
+        });
+        document.getElementById('inp-search').addEventListener('input', () => {
+            state.currentPage = 1;
+            renderCardsTable();
+        });
+        document.getElementById('sel-sort').addEventListener('change', () => {
+            state.currentPage = 1;
+            renderCardsTable();
+        });
+        document.getElementById('sel-meta-filter').addEventListener('change', () => {
+            state.currentPage = 1;
+            renderCardsTable();
+        });
+        document.getElementById('nlp-active-filter').addEventListener('click', () => {
+            state.activeNlpToken = null;
+            state.currentPage = 1;
+            renderNlpCloud();
+            renderCardsTable();
+        });
+
+        document.getElementById('btn-select-all-acc').addEventListener('click', () => {
+            state.accounts.forEach(a => state.selectedAccountIds.add(a.id));
+            reloadSelectedInventories();
+        });
+
+        document.getElementById('btn-reload-inventory').addEventListener('click', reloadSelectedInventories);
+
+        // Bouton global de purge de tous les fantômes
+        const btnPurgeAllGlobal = document.getElementById('btn-purge-all-orphans');
+        if (btnPurgeAllGlobal) {
+            btnPurgeAllGlobal.addEventListener('click', async () => {
+                const totalOrphans = Object.values(state.accountsData).reduce((sum, accEntry) => sum + (accEntry.orphans?.length || 0), 0);
+                if (totalOrphans === 0) return;
+                if (!confirm(`Purger définitivement ${totalOrphans} carte(s) fantôme(s) du disque sur TOUS les comptes ?\n\n(Ces cartes ont déjà été vendues, échangées ou défaussées sur le serveur officiel)`)) return;
+
+                btnPurgeAllGlobal.disabled = true;
+                btnPurgeAllGlobal.textContent = '⏳ Purge...';
+                let totalPurged = 0;
+
+                try {
+                    for (const [accId, accEntry] of Object.entries(state.accountsData)) {
+                        const orphans = accEntry.orphans || [];
+                        if (orphans.length > 0) {
+                            const uName = accEntry.account.username || accEntry.account.label;
+                            const ids = orphans.map(o => o.userCardId);
+                            try {
+                                const res = await window.wmTriageAPI.purgeOrphans(uName, ids);
+                                totalPurged += (res.removed || ids.length);
+                                accEntry.orphans = [];
+                            } catch (e) {
+                                console.error(`Erreur purge sur ${uName}:`, e);
+                            }
+                        }
+                    }
+                    state.allCards = state.allCards.filter(c => !c.isOrphan);
+                    logExec(`🧹 Purge globale terminée : ${totalPurged} cartes fantômes supprimées du disque.`, 'ok');
+                    renderAccountsSidebar();
+                    renderCardsTable();
+                } catch (err) {
+                    logExec(`❌ Erreur purge globale : ${err.message}`, 'err');
+                } finally {
+                    btnPurgeAllGlobal.disabled = false;
+                }
+            });
+        }
+
+        document.getElementById('btn-generate-routing').addEventListener('click', () => {
+            const candidates = getSortedCards();
+            const plan = WMTriageEngine.generateSmartRoutingPlan(candidates, state.config, true);
+            logExec(`📦 Smart Routing évalué sur ${candidates.length} cartes : ${plan.length} redirections proposées.`);
+            openDryRunModal(plan);
+        });
+
+        document.getElementById('btn-purge-orphans').addEventListener('click', async () => {
+            const orphans = getSortedCards().filter(c => c.isOrphan);
+            if (orphans.length === 0) return;
+            if (!confirm(`Purger ${orphans.length} carte(s) fantôme(s) du cache local ?`)) return;
+
+            const byUser = new Map();
+            for (const o of orphans) {
+                if (!byUser.has(o.accountUsername)) byUser.set(o.accountUsername, []);
+                byUser.get(o.accountUsername).push(o.userCardId);
+            }
+            for (const [uName, ids] of byUser.entries()) {
+                const res = await window.wmTriageAPI.purgeOrphans(uName, ids);
+                logExec(`🧹 [${uName}] ${res.removed} cartes fantômes purgées du disque.`, 'ok');
+            }
+            await reloadSelectedInventories();
+        });
+
+        document.getElementById('btn-start-price-queue').addEventListener('click', () => {
+            const visible = getSortedCards().filter(c => !c.isOrphan);
+            priceController.start(visible, state.prices);
+        });
+        document.getElementById('btn-stop-price-queue').addEventListener('click', () => {
+            priceController.terminateDefinitely('Arrêt manuel utilisateur');
+        });
+        document.getElementById('btn-guard-confirm-stop').addEventListener('click', () => {
+            document.getElementById('modal-focus-guard').style.display = 'none';
+            priceController.terminateDefinitely('Confirmation utilisateur après perte de focus');
+        });
+
+        document.getElementById('btn-dryrun-cancel').addEventListener('click', () => {
+            document.getElementById('modal-dryrun').style.display = 'none';
+        });
+        document.getElementById('btn-dryrun-commit').addEventListener('click', commitDryRunPlan);
+
+        // ============================================================
+        // SYNC ULTRA-RAPIDE DES TAGS UNIQUEMENT (< 1 SECONDE)
+        // ============================================================
+        async function triggerFastTagsSync() {
+            const btnTop = document.getElementById('btn-fast-sync-tags');
+            const btnModal = document.getElementById('btn-h-sync-tags');
+            if (btnTop) { btnTop.disabled = true; btnTop.textContent = '⏳ Sync Tags...'; }
+            if (btnModal) { btnModal.disabled = true; btnModal.textContent = '⏳ Sync...'; }
+
+            const t0 = performance.now();
+            try {
+                const res = await window.wmTriageAPI.syncAccountTags(Array.from(state.selectedAccountIds));
+                let totalTags = 0;
+
+                for (const [accId, data] of Object.entries(res.tagsByAccount || {})) {
+                    if (!state.accountsData[accId]) {
+                        state.accountsData[accId] = { account: data.account, tags: [], cards: [], orphans: [] };
+                    }
+                    state.accountsData[accId].tags = data.tags || [];
+                    totalTags += (data.tags || []).length;
+                }
+
+                const ms = Math.round(performance.now() - t0);
+                logExec(`⚡ Sync Rapide terminée en ${ms} ms : ${totalTags} tags récupérés sur ${Object.keys(res.tagsByAccount || {}).length} compte(s).`, 'ok');
+
+                renderTagScopeSelector();
+                renderMetaFilterOptions();
+                renderMetaTagsAndRoutingSidebar();
+                if (document.getElementById('modal-hierarchy-studio').style.display === 'flex') {
+                    renderHierarchyStudio();
+                }
+            } catch (err) {
+                logExec(`❌ Erreur Sync Rapide des tags : ${err.message}`, 'err');
+            } finally {
+                if (btnTop) { btnTop.disabled = false; btnTop.textContent = '⚡ Sync Tags Comptes'; }
+                if (btnModal) { btnModal.disabled = false; btnModal.textContent = '⚡ Sync Tags Comptes'; }
+            }
+        }
+
+        document.getElementById('btn-fast-sync-tags').addEventListener('click', triggerFastTagsSync);
+        document.getElementById('btn-h-sync-tags').addEventListener('click', triggerFastTagsSync);
+
+        // ============================================================
+        // ATELIER HIÉRARCHIQUE DES META-TAGS (CANVAS / TREE / MATRICE)
+        // ============================================================
+        let currentHierarchyView = 'canvas'; // 'canvas' | 'tree' | 'matrix'
+        let selectedHierarchyNodeId = null;
+        let selectedMatrixAccountId = null;
+
+        function isWeirdTagName(name) {
+            if (!name) return false;
+            const s = String(name).trim();
+            // UUID RFC-4122 (ex: 983d64cf-e60f-4673-aef4-cb6fcd35664a)
+            if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return true;
+            // Hash / clé hexadécimale longue (> 24 car.) sans espace
+            if (/^[0-9a-f]{20,}$/i.test(s)) return true;
+            if (s.startsWith('local_')) return true;
+            return false;
+        }
+
+        function ensureNormalizedMetaTags() {
+            state.config.metaTags = (state.config.metaTags || [])
+                .map(WMTriageEngine.normalizeMetaTagNode)
+                .filter(Boolean);
+            return state.config.metaTags;
+        }
+
+        function openHierarchyStudio() {
+            ensureNormalizedMetaTags();
+            if (!selectedHierarchyNodeId && state.config.metaTags.length > 0) {
+                selectedHierarchyNodeId = state.config.metaTags[0].id;
+            }
+            if (!selectedMatrixAccountId && state.accounts.length > 0) {
+                selectedMatrixAccountId = state.accounts[0].id;
+            }
+            document.getElementById('modal-hierarchy-studio').style.display = 'flex';
+            renderHierarchyStudio();
+        }
+
+        document.getElementById('btn-open-hierarchy-studio').addEventListener('click', openHierarchyStudio);
+        document.getElementById('btn-close-hierarchy-studio').addEventListener('click', () => {
+            document.getElementById('modal-hierarchy-studio').style.display = 'none';
+        });
+
+        document.querySelectorAll('[data-hview]').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('[data-hview]').forEach(b => b.classList.remove('active'));
+                tab.classList.add('active');
+                currentHierarchyView = tab.dataset.hview;
+                renderHierarchyStudio();
+            });
+        });
+
+        // Initialisation des Presets Globaux (⭐ & 💰)
+        document.getElementById('btn-h-init-presets').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-h-init-presets');
+            btn.disabled = true;
+            btn.textContent = '⏳ Création...';
+
+            try {
+                ensureNormalizedMetaTags();
+                logExec('⭐ Initialisation des Statuts Globaux ("⭐" & "💰")...', 'info');
+
+                // 1. S'assurer que le nœud "⭐" existe dans l'arborescence
+                let gardeNode = state.config.metaTags.find(n => n.name === '⭐' || n.name.includes('⭐') || n.name.toLowerCase().includes('gardé'));
+                if (!gardeNode) {
+                    gardeNode = WMTriageEngine.normalizeMetaTagNode({
+                        id: 'meta_prio_garde',
+                        name: '⭐',
+                        color: '#eab308',
+                        parentId: null,
+                        isSuperGroup: true,
+                        priority: 20, // Priorité Maximale
+                        canvasPos: { x: 30, y: 30 },
+                        accountTagBindings: {},
+                        routingExceptions: { enabled: true, action: 'KEEP_LOCAL', targetCollectorAccount: '', subCriteria: ['star', 'gardé', 'garde', '⭐'] }
+                    });
+                    state.config.metaTags.unshift(gardeNode);
+                } else {
+                    gardeNode.name = '⭐'; // Renommage propre
+                }
+
+                // 2. S'assurer que le nœud "💰" existe dans l'arborescence
+                let venteNode = state.config.metaTags.find(n => n.name === '💰' || n.name.includes('💰') || n.name.toLowerCase().includes('vendre'));
+                if (!venteNode) {
+                    venteNode = WMTriageEngine.normalizeMetaTagNode({
+                        id: 'meta_prio_vente',
+                        name: '💰',
+                        color: '#10b981',
+                        parentId: null,
+                        isSuperGroup: true,
+                        priority: 20, // Priorité Maximale
+                        canvasPos: { x: 350, y: 30 },
+                        accountTagBindings: {},
+                        routingExceptions: { enabled: true, action: 'KEEP_LOCAL', targetCollectorAccount: '', subCriteria: ['vente', 'vendre', 'market', '💰'] }
+                    });
+                    state.config.metaTags.unshift(venteNode);
+                } else {
+                    venteNode.name = '💰'; // Renommage propre
+                }
+
+                // 3. Déployer physiquement les tags "⭐" et "💰" sur tous les comptes Supabase
+                for (const acc of state.accounts) {
+                    try {
+                        const tGarde = await window.wmTriageAPI.ensureTag(acc.id, '⭐', '#eab308');
+                        if (tGarde?.name) {
+                            gardeNode.accountTagBindings[acc.id] = [tGarde.name];
+                            if (!gardeNode.aliases.includes(tGarde.name)) gardeNode.aliases.push(tGarde.name);
+                        }
+                        const tVente = await window.wmTriageAPI.ensureTag(acc.id, '💰', '#10b981');
+                        if (tVente?.name) {
+                            venteNode.accountTagBindings[acc.id] = [tVente.name];
+                            if (!venteNode.aliases.includes(tVente.name)) venteNode.aliases.push(tVente.name);
+                        }
+                    } catch (e) {
+                        console.warn(`Erreur déploiement statuts sur ${acc.username}:`, e);
+                    }
+                }
+
+                await window.wmTriageAPI.saveConfig(state.config);
+                await triggerFastTagsSync();
+                renderHierarchyStudio();
+                logExec('✅ Statuts Globaux "⭐" & "💰" initialisés et déployés sur tous les comptes !', 'ok');
+            } catch (err) {
+                logExec(`❌ Erreur initialisation : ${err.message}`, 'err');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '⭐ Initialiser Statuts Globaux';
+            }
+        });
+
+        // Création d'un Super-Groupe racine
+        document.getElementById('btn-h-new-supergroup').addEventListener('click', async () => {
+            ensureNormalizedMetaTags();
+            const rootsCount = state.config.metaTags.filter(n => !n.parentId).length;
+            const col = rootsCount % 3;
+            const row = Math.floor(rootsCount / 3);
+            const newNode = WMTriageEngine.normalizeMetaTagNode({
+                id: 'meta_sg_' + Date.now(),
+                name: `Nouveau Super-Groupe #${rootsCount + 1}`,
+                color: '#6366f1',
+                parentId: null,
+                isSuperGroup: true,
+                canvasPos: { x: 30 + col * 310, y: 30 + row * 260 },
+                isCollapsed: false,
+                accountTagBindings: {},
+                routingExceptions: { enabled: true, action: 'KEEP_LOCAL', targetCollectorAccount: '', subCriteria: [] }
+            });
+            state.config.metaTags.push(newNode);
+            selectedHierarchyNodeId = newNode.id;
+            await window.wmTriageAPI.saveConfig(state.config);
+            renderHierarchyStudio();
+            renderMetaTagsAndRoutingSidebar();
+            renderMetaFilterOptions();
+        });
+
+        function renderHierarchyStudio() {
+            const nodes = ensureNormalizedMetaTags();
+            const stage = document.getElementById('hierarchy-Stage-Container');
+
+            if (currentHierarchyView === 'canvas') {
+                renderCanvasNodeGraph(stage, nodes);
+            } else if (currentHierarchyView === 'tree') {
+                renderAccordionTreeView(stage, nodes);
+            } else {
+                renderAccountMatrixView(stage, nodes);
+            }
+
+            renderNodeInspector(nodes);
+        }
+
+        // --- VUE 1 : CANVAS / ARBRE DE RÔLES INTERACTIF (DÉPLACEMENT LIBRE 2D & PLIAGE) ---
+        function renderCanvasNodeGraph(stage, nodes) {
+            const roots = nodes.filter(n => !n.parentId);
+            if (roots.length === 0) {
+                stage.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:60px;">Aucun Super-Groupe. Cliquez sur <b>👑 + Super-Groupe Racine</b> pour commencer.</div>`;
+                return;
+            }
+
+            // Calcul des positions initiales par défaut si absentes
+            roots.forEach((root, idx) => {
+                if (!root.canvasPos || typeof root.canvasPos.x !== 'number') {
+                    const col = idx % 3;
+                    const row = Math.floor(idx / 3);
+                    root.canvasPos = { x: 30 + col * 310, y: 30 + row * 260 };
+                }
+            });
+
+            // Rendu récursif d'une carte de nœud et de tous ses sous-dossiers dans le Canvas
+            const renderCanvasNodeRecursive = (node, isRoot = false) => {
+                const isSelected = node.id === selectedHierarchyNodeId;
+                const exc = node.routingExceptions || {};
+                const boundCount = Object.values(node.accountTagBindings || {}).reduce((acc, arr) => acc + (arr?.length || 0), 0);
+                const prio = node.priority || 10;
+                const prioBadge = prio === 20 ? `<span style="font-size:9px;color:#38bdf8;font-weight:700;">🔥 Prio Haute</span>` : (prio === 0 ? `<span style="font-size:9px;color:#94a3b8;">💤 Prio Faible</span>` : '');
+                
+                const children = nodes.filter(n => n.parentId === node.id);
+                const hasChildren = children.length > 0;
+                const isCollapsed = Boolean(node.isCollapsed);
+
+                let badgeHtml = `<span style="font-size:10px;color:#94a3b8;">🛡️ Conserver local</span>`;
+                if (exc.enabled && exc.action === 'ROUTE_TO_COLLECTOR' && exc.targetCollectorAccount) {
+                    badgeHtml = `<span class="tag-pill" style="background:#ef4444;color:#fff;">⚡ ➔ ${escapeHtml(exc.targetCollectorAccount)}</span>`;
+                }
+
+                const icon = isRoot ? '👑 ' : (hasChildren ? '📁 ' : '🏷️ ');
+
+                return `
+                    <div class="role-node-container" style="display:flex;flex-direction:column;">
+                        <div class="role-node ${isRoot ? 'is-super' : ''} ${isSelected ? 'selected' : ''}"
+                             data-node-id="${escapeHtml(node.id)}"
+                             style="border-color:${escapeHtml(node.color || '#6366f1')};">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                                <div style="display:flex;align-items:center;gap:6px;overflow:hidden;">
+                                    ${hasChildren ? `
+                                        <span style="font-size:12px;color:var(--text-muted);cursor:pointer;" title="Cliquez pour plier/déplier">
+                                            ${isCollapsed ? '▶' : '▼'}
+                                        </span>
+                                    ` : ''}
+                                    <span style="font-weight:800;font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                        ${icon}${escapeHtml(node.name)}
+                                    </span>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:4px;">
+                                    ${prioBadge}
+                                    <span class="pill" style="font-size:10px;padding:1px 6px;flex-shrink:0;">${boundCount} tag(s)</span>
+                                </div>
+                            </div>
+                            <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                                ${badgeHtml}
+                                <button type="button" class="btn ghost" data-add-child="${escapeHtml(node.id)}" style="padding:2px 7px;font-size:10px;">+ Sous-Dossier</button>
+                            </div>
+                        </div>
+
+                        ${hasChildren && !isCollapsed ? `
+                            <div class="role-children-stack">
+                                ${children.map(ch => renderCanvasNodeRecursive(ch, false)).join('')}
+                            </div>
+                        ` : ''}
+                        ${hasChildren && isCollapsed ? `
+                            <div class="collapsed-hint-pill" data-toggle-collapse="${escapeHtml(node.id)}">
+                                ▶ ${children.length} sous-dossier(s) masqué(s) (cliquer pour afficher)
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            };
+
+            stage.innerHTML = `
+                <div class="canvas-world" id="canvas-world-board">
+                    ${roots.map(root => `
+                        <div class="supergroup-canvas-node"
+                             id="canvas-node-${escapeHtml(root.id)}"
+                             data-root-id="${escapeHtml(root.id)}"
+                             style="left:${root.canvasPos.x}px;top:${root.canvasPos.y}px;">
+                            ${renderCanvasNodeRecursive(root, true)}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            // Gestion du Drag 2D libre dans l'espace & Clic gauche d'ouverture/fermeture
+            stage.querySelectorAll('.supergroup-canvas-node').forEach(nodeEl => {
+                const rootId = nodeEl.dataset.rootId;
+                const root = nodes.find(n => n.id === rootId);
+                if (!root) return;
+
+                let isPointerDown = false;
+                let isDragging = false;
+                let startMouseX = 0;
+                let startMouseY = 0;
+                let startNodeX = 0;
+                let startNodeY = 0;
+
+                const onMouseDown = (e) => {
+                    // Ignore si clic sur un bouton d'action interne
+                    if (e.target.closest('[data-add-child]')) return;
+                    if (e.button !== 0) return; // Uniquement clic gauche
+
+                    isPointerDown = true;
+                    isDragging = false;
+                    startMouseX = e.clientX;
+                    startMouseY = e.clientY;
+                    startNodeX = root.canvasPos.x;
+                    startNodeY = root.canvasPos.y;
+
+                    window.addEventListener('mousemove', onMouseMove);
+                    window.addEventListener('mouseup', onMouseUp);
+                };
+
+                const onMouseMove = (e) => {
+                    if (!isPointerDown) return;
+                    const dx = e.clientX - startMouseX;
+                    const dy = e.clientY - startMouseY;
+
+                    if (!isDragging && Math.hypot(dx, dy) > 5) {
+                        isDragging = true;
+                        nodeEl.classList.add('is-dragging');
+                    }
+
+                    if (isDragging) {
+                        const newX = Math.max(10, startNodeX + dx);
+                        const newY = Math.max(10, startNodeY + dy);
+                        nodeEl.style.left = `${newX}px`;
+                        nodeEl.style.top = `${newY}px`;
+                    }
+                };
+
+                const onMouseUp = async (e) => {
+                    window.removeEventListener('mousemove', onMouseMove);
+                    window.removeEventListener('mouseup', onMouseUp);
+
+                    if (!isPointerDown) return;
+                    isPointerDown = false;
+
+                    if (isDragging) {
+                        isDragging = false;
+                        nodeEl.classList.remove('is-dragging');
+                        root.canvasPos = {
+                            x: Math.round(parseFloat(nodeEl.style.left) || 0),
+                            y: Math.round(parseFloat(nodeEl.style.top) || 0)
+                        };
+                        await window.wmTriageAPI.saveConfig(state.config);
+                    }
+                };
+
+                nodeEl.addEventListener('mousedown', onMouseDown);
+            });
+
+            // Gestion du clic gauche sur les cartes (Sélection + Toggle collapse sous-groupes)
+            stage.querySelectorAll('[data-node-id]').forEach(el => {
+                el.addEventListener('click', async (e) => {
+                    if (e.target.closest('[data-add-child]')) return;
+                    const nodeId = el.dataset.nodeId;
+                    const targetNode = nodes.find(n => n.id === nodeId);
+                    if (!targetNode) return;
+
+                    selectedHierarchyNodeId = nodeId;
+
+                    // Si c'est un super-groupe racine, clic gauche = bascule plié / déplié
+                    if (targetNode.isSuperGroup || !targetNode.parentId) {
+                        const children = nodes.filter(n => n.parentId === targetNode.id);
+                        if (children.length > 0) {
+                            targetNode.isCollapsed = !targetNode.isCollapsed;
+                            await window.wmTriageAPI.saveConfig(state.config);
+                        }
+                    }
+
+                    renderHierarchyStudio();
+                });
+            });
+
+            // Clic sur le hint pill de dépliage
+            stage.querySelectorAll('[data-toggle-collapse]').forEach(pill => {
+                pill.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const rootId = pill.dataset.toggleCollapse;
+                    const root = nodes.find(n => n.id === rootId);
+                    if (root) {
+                        root.isCollapsed = false;
+                        await window.wmTriageAPI.saveConfig(state.config);
+                        renderHierarchyStudio();
+                    }
+                });
+            });
+
+            // Bouton + Sous-Groupe
+            stage.querySelectorAll('[data-add-child]').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const parentId = btn.dataset.addChild;
+                    const parentNode = nodes.find(n => n.id === parentId);
+                    if (parentNode) {
+                        parentNode.isCollapsed = false; // S'assure qu'il est ouvert pour voir le nouvel enfant
+                    }
+                    const childNode = WMTriageEngine.normalizeMetaTagNode({
+                        id: 'meta_sub_' + Date.now(),
+                        name: `Sous-groupe de ${parentNode?.name || 'Groupe'}`,
+                        color: parentNode?.color || '#38bdf8',
+                        parentId,
+                        isSuperGroup: false,
+                        routingExceptions: { enabled: true, action: 'KEEP_LOCAL', targetCollectorAccount: '', subCriteria: [] }
+                    });
+                    state.config.metaTags.push(childNode);
+                    selectedHierarchyNodeId = childNode.id;
+                    await window.wmTriageAPI.saveConfig(state.config);
+                    renderHierarchyStudio();
+                });
+            });
+        }
+
+        // --- VUE 2 : ARBORESCENCE ACCORDÉON VS CODE (SUPPORT RÉCURSIF MULTI-NIVEAUX / DOSSIERS) ---
+        function renderAccordionTreeView(stage, nodes) {
+            const roots = nodes.filter(n => !n.parentId);
+            if (roots.length === 0) {
+                stage.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:60px;">Aucun Super-Groupe. Cliquez sur <b>👑 + Super-Groupe Racine</b> pour commencer.</div>`;
+                return;
+            }
+
+            // Rendu récursif pour supporter un nombre infini de niveaux de sous-dossiers
+            const renderTreeNodeRecursive = (node, depth = 0) => {
+                const children = nodes.filter(n => n.parentId === node.id);
+                const hasChildren = children.length > 0;
+                const isCollapsed = Boolean(node.isCollapsed);
+                const isSelected = node.id === selectedHierarchyNodeId;
+                const isRoot = depth === 0;
+                const exc = node.routingExceptions || {};
+                const indentPx = depth * 24;
+
+                const routeTxt = (exc.enabled && exc.action === 'ROUTE_TO_COLLECTOR' && exc.targetCollectorAccount)
+                    ? `<span style="color:#f87171;font-weight:700;">⚡ ➔ ${escapeHtml(exc.targetCollectorAccount)}</span>`
+                    : (hasChildren ? '' : `<span style="color:#34d399;">🛡️ Local</span>`);
+
+                const icon = isRoot ? '👑 ' : (hasChildren ? '📁 ' : '🏷️ ');
+
+                return `
+                    <div class="tree-node-wrapper" style="display:flex;flex-direction:column;gap:4px;">
+                        <div class="tree-row ${isSelected ? 'selected' : ''}"
+                             draggable="${isRoot ? 'true' : 'false'}"
+                             data-node-id="${escapeHtml(node.id)}"
+                             data-is-root="${isRoot ? 'true' : 'false'}"
+                             style="margin-left:${indentPx}px;border-left:${isRoot ? '4px' : '3px'} solid ${escapeHtml(node.color || '#6366f1')};cursor:${isRoot ? 'grab' : 'pointer'};">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                ${hasChildren ? `
+                                    <span style="font-size:12px;color:var(--text-muted);cursor:pointer;" data-toggle-tree="${escapeHtml(node.id)}">
+                                        ${isCollapsed ? '▶' : '▼'}
+                                    </span>
+                                ` : `<span style="width:12px;display:inline-block;color:var(--text-muted);">└</span>`}
+                                <strong>${icon}${escapeHtml(node.name)}</strong>
+                                ${hasChildren ? `
+                                    <span style="font-size:11px;color:var(--text-muted);">(${children.length} sous-dossier${children.length > 1 ? 's' : ''}${isCollapsed ? ' - masqués' : ''})</span>
+                                ` : `
+                                    <span style="font-size:11px;color:var(--text-muted);">Alias: ${escapeHtml((node.aliases || []).join(', '))}</span>
+                                `}
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <div style="font-size:11px;margin-right:4px;">${routeTxt}</div>
+                                <button type="button" class="btn ghost" data-add-child="${escapeHtml(node.id)}" style="padding:2px 7px;font-size:10px;">+ Sous-Dossier</button>
+                            </div>
+                        </div>
+                        ${hasChildren && !isCollapsed ? `
+                            <div class="tree-children-container" style="display:flex;flex-direction:column;gap:4px;">
+                                ${children.map(ch => renderTreeNodeRecursive(ch, depth + 1)).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            };
+
+            stage.innerHTML = `
+                <div style="display:flex;flex-direction:column;gap:8px;" id="tree-roots-container">
+                    ${roots.map(root => renderTreeNodeRecursive(root, 0)).join('')}
+                </div>
+            `;
+
+            // Sélection au clic gauche
+            stage.querySelectorAll('[data-node-id]').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    if (e.target.closest('[data-add-child]')) return;
+                    if (e.target.closest('[data-toggle-tree]')) return;
+                    selectedHierarchyNodeId = el.dataset.nodeId;
+                    renderHierarchyStudio();
+                });
+            });
+
+            // Toggle au clic sur le chevron
+            stage.querySelectorAll('[data-toggle-tree]').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const rootId = btn.dataset.toggleTree;
+                    const root = nodes.find(n => n.id === rootId);
+                    if (root) {
+                        root.isCollapsed = !root.isCollapsed;
+                        await window.wmTriageAPI.saveConfig(state.config);
+                        renderHierarchyStudio();
+                    }
+                });
+            });
+
+            // Clic droit pour afficher ou non les sous-groupes (toggle isCollapsed)
+            stage.querySelectorAll('.tree-row[data-is-root="true"]').forEach(row => {
+                row.addEventListener('contextmenu', async (e) => {
+                    e.preventDefault();
+                    const rootId = row.dataset.nodeId;
+                    const root = nodes.find(n => n.id === rootId);
+                    if (root) {
+                        root.isCollapsed = !root.isCollapsed;
+                        await window.wmTriageAPI.saveConfig(state.config);
+                        renderHierarchyStudio();
+                    }
+                });
+            });
+
+            // Drag and Drop de réorganisation dans la liste
+            let draggedRootId = null;
+
+            stage.querySelectorAll('.tree-row[data-is-root="true"]').forEach(row => {
+                row.addEventListener('dragstart', (e) => {
+                    draggedRootId = row.dataset.nodeId;
+                    row.style.opacity = '0.5';
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', draggedRootId);
+                });
+
+                row.addEventListener('dragend', () => {
+                    row.style.opacity = '1';
+                    stage.querySelectorAll('.tree-row').forEach(r => {
+                        r.classList.remove('is-drag-over-top', 'is-drag-over-bottom');
+                    });
+                });
+
+                row.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    const targetId = row.dataset.nodeId;
+                    if (targetId === draggedRootId) return;
+
+                    const rect = row.getBoundingClientRect();
+                    const isAfter = (e.clientY - rect.top) > (rect.height / 2);
+                    row.classList.toggle('is-drag-over-top', !isAfter);
+                    row.classList.toggle('is-drag-over-bottom', isAfter);
+                });
+
+                row.addEventListener('dragleave', () => {
+                    row.classList.remove('is-drag-over-top', 'is-drag-over-bottom');
+                });
+
+                row.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    row.classList.remove('is-drag-over-top', 'is-drag-over-bottom');
+                    const targetId = row.dataset.nodeId;
+                    if (!draggedRootId || targetId === draggedRootId) return;
+
+                    const rect = row.getBoundingClientRect();
+                    const isAfter = (e.clientY - rect.top) > (rect.height / 2);
+
+                    // Reorder dans state.config.metaTags
+                    const currentRoots = state.config.metaTags.filter(n => !n.parentId);
+                    const draggedIdx = currentRoots.findIndex(r => r.id === draggedRootId);
+                    let targetIdx = currentRoots.findIndex(r => r.id === targetId);
+
+                    if (draggedIdx === -1 || targetIdx === -1) return;
+
+                    const [removedRoot] = currentRoots.splice(draggedIdx, 1);
+                    if (isAfter && targetIdx > draggedIdx) {
+                        targetIdx = Math.max(0, targetIdx);
+                    } else if (isAfter) {
+                        targetIdx = Math.min(currentRoots.length, targetIdx + 1);
+                    }
+                    currentRoots.splice(targetIdx, 0, removedRoot);
+
+                    // Reconstruire l'array metaTags en préservant les enfants sous chaque racine
+                    const newMetaTagsList = [];
+                    for (const r of currentRoots) {
+                        newMetaTagsList.push(r);
+                        const chs = state.config.metaTags.filter(n => n.parentId === r.id);
+                        newMetaTagsList.push(...chs);
+                    }
+                    state.config.metaTags = newMetaTagsList;
+
+                    await window.wmTriageAPI.saveConfig(state.config);
+                    renderHierarchyStudio();
+                    renderMetaTagsAndRoutingSidebar();
+                    logExec(`📁 Ordre de la hiérarchie mis à jour.`, 'ok');
+                });
+            });
+
+            // Bouton + Sous-Groupe
+            stage.querySelectorAll('[data-add-child]').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const parentId = btn.dataset.addChild;
+                    const parentNode = nodes.find(n => n.id === parentId);
+                    if (parentNode) parentNode.isCollapsed = false;
+
+                    const child = WMTriageEngine.normalizeMetaTagNode({
+                        id: 'meta_sub_' + Date.now(),
+                        name: 'Nouveau Sous-Groupe',
+                        color: '#38bdf8',
+                        parentId,
+                        isSuperGroup: false
+                    });
+                    state.config.metaTags.push(child);
+                    selectedHierarchyNodeId = child.id;
+                    await window.wmTriageAPI.saveConfig(state.config);
+                    renderHierarchyStudio();
+                });
+            });
+        }
+
+        // --- VUE 3 : MATRICE COMPTE PAR COMPTE (CRÉATION DE TAG DÉDIÉE & DÉTECTION UUID) ---
+        function renderAccountMatrixView(stage, nodes) {
+            const activeAcc = state.accounts.find(a => a.id === selectedMatrixAccountId) || state.accounts[0];
+            const accTags = activeAcc ? (state.accountsData[activeAcc.id]?.tags || []) : [];
+
+            stage.innerHTML = `
+                <div class="matrix-grid">
+                    <div style="border-right:1px solid var(--border);padding-right:10px;display:flex;flex-direction:column;gap:6px;">
+                        <div class="form-label">Choisir un compte</div>
+                        ${state.accounts.map(acc => `
+                            <div class="acc-item ${activeAcc && acc.id === activeAcc.id ? 'selected' : ''}" data-mat-acc="${escapeHtml(acc.id)}">
+                                <strong>👤 ${escapeHtml(acc.username || acc.label)}</strong>
+                                <span class="pill">${(state.accountsData[acc.id]?.tags || []).length} tags</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding-right:4px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                            <div class="form-label" style="margin:0;">
+                                Tags de ${escapeHtml(activeAcc?.username || '')} (${accTags.length}) — Assignation en 1 clic :
+                            </div>
+                        </div>
+
+                        <!-- Barre de création rapide de tag pour ce compte -->
+                        <div style="display:flex;gap:8px;background:rgba(15,23,42,0.85);padding:8px 12px;border-radius:8px;border:1px solid var(--border);align-items:center;">
+                            <span style="font-size:14px;">✨</span>
+                            <input type="text" id="mat-new-tag-input" class="input" placeholder="Créer un nouveau tag sur ${escapeHtml(activeAcc?.username || 'ce compte')}..." style="flex:1;">
+                            <button type="button" class="btn success" id="btn-mat-create-tag" style="white-space:nowrap;padding:6px 12px;font-size:11px;">
+                                + Créer le tag
+                            </button>
+                        </div>
+
+                        ${accTags.length === 0 ? `<div style="color:var(--text-muted);padding:20px;">Aucun tag chargé pour ce compte. Cliquez sur <b>⚡ Sync Tags Comptes</b> en haut.</div>` : ''}
+                        ${accTags.map(t => {
+                            const isWeird = isWeirdTagName(t.name);
+                            const boundNode = nodes.find(n => (n.accountTagBindings?.[activeAcc.id] || []).includes(t.name));
+                            const pillLabel = isWeird
+                                ? `⚠️ UUID: ${escapeHtml(t.name.slice(0, 10))}...${escapeHtml(t.name.slice(-4))}`
+                                : `🏷️ ${escapeHtml(t.name)}`;
+                            return `
+                                <div class="tree-row" style="cursor:default;${isWeird ? 'background:rgba(30,41,59,0.35);border-color:rgba(245,158,11,0.25);' : ''}">
+                                    <span class="tag-pill"
+                                          title="${escapeHtml(t.name)}${isWeird ? ' (Identifiant technique/UUID brut non nommé)' : ''}"
+                                          style="background:${escapeHtml(t.color || '#6366f1')};font-size:11px;padding:4px 10px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                        ${pillLabel}
+                                    </span>
+                                    <select class="select" data-mat-bind-tag="${escapeHtml(t.name)}" style="min-width:240px;">
+                                        <option value="">— Non assigné (Tag indépendant) —</option>
+                                        ${nodes.map(n => `
+                                            <option value="${escapeHtml(n.id)}" ${boundNode && boundNode.id === n.id ? 'selected' : ''}>
+                                                ${n.parentId ? '   └─ ' : '👑 '}${escapeHtml(n.name)}
+                                            </option>
+                                        `).join('')}
+                                    </select>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
+            stage.querySelectorAll('[data-mat-acc]').forEach(el => {
+                el.addEventListener('click', () => {
+                    selectedMatrixAccountId = el.dataset.matAcc;
+                    renderHierarchyStudio();
+                });
+            });
+
+            // Action de création rapide de tag depuis la matrice
+            const createTagInMatrix = async () => {
+                const input = stage.querySelector('#mat-new-tag-input');
+                if (!input) return;
+                const newName = input.value.trim();
+                if (!newName) return;
+                if (!activeAcc) return;
+
+                const btn = stage.querySelector('#btn-mat-create-tag');
+                if (btn) { btn.disabled = true; btn.textContent = 'Création...'; }
+
+                try {
+                    logExec(`✨ Création du tag "${newName}" sur ${activeAcc.username}...`, 'info');
+                    const created = await window.wmTriageAPI.ensureTag(activeAcc.id, newName, '#6366f1');
+                    if (created?.name) {
+                        if (!state.accountsData[activeAcc.id]) state.accountsData[activeAcc.id] = { tags: [] };
+                        if (!state.accountsData[activeAcc.id].tags.some(t => t.name === created.name)) {
+                            state.accountsData[activeAcc.id].tags.push(created);
+                        }
+                        logExec(`✅ Tag "${created.name}" créé avec succès sur ${activeAcc.username} !`, 'ok');
+                        renderHierarchyStudio();
+                    }
+                } catch (err) {
+                    logExec(`❌ Erreur création tag : ${err.message}`, 'err');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = '+ Créer le tag'; }
+                }
+            };
+
+            stage.querySelector('#btn-mat-create-tag')?.addEventListener('click', createTagInMatrix);
+            stage.querySelector('#mat-new-tag-input')?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    createTagInMatrix();
+                }
+            });
+
+            stage.querySelectorAll('[data-mat-bind-tag]').forEach(sel => {
+                sel.addEventListener('change', async () => {
+                    const tagName = sel.dataset.matBindTag;
+                    const targetNodeId = sel.value;
+                    // Nettoie l'ancien binding sur ce compte
+                    for (const n of nodes) {
+                        if (Array.isArray(n.accountTagBindings[activeAcc.id])) {
+                            n.accountTagBindings[activeAcc.id] = n.accountTagBindings[activeAcc.id].filter(x => x !== tagName);
+                        }
+                    }
+                    if (targetNodeId) {
+                        const targetNode = nodes.find(n => n.id === targetNodeId);
+                        if (targetNode) {
+                            if (!Array.isArray(targetNode.accountTagBindings[activeAcc.id])) {
+                                targetNode.accountTagBindings[activeAcc.id] = [];
+                            }
+                            targetNode.accountTagBindings[activeAcc.id].push(tagName);
+                            if (!targetNode.aliases.includes(tagName)) targetNode.aliases.push(tagName);
+                            selectedHierarchyNodeId = targetNode.id;
+                        }
+                    }
+                    await window.wmTriageAPI.saveConfig(state.config);
+                    renderHierarchyStudio();
+                    renderMetaTagsAndRoutingSidebar();
+                });
+            });
+        }
+
+        // --- INSPECTEUR LATÉRAL DE CONFIGURATION DU NŒUD SÉLECTIONNÉ ---
+        function renderNodeInspector(nodes) {
+            const panel = document.getElementById('hierarchy-Inspector-Panel');
+            const node = nodes.find(n => n.id === selectedHierarchyNodeId);
+            if (!node) {
+                panel.innerHTML = `<div style="color:var(--text-muted);text-align:center;padding:40px 10px;">Sélectionnez un nœud pour l'éditer.</div>`;
+                return;
+            }
+
+            // Nœuds éligibles comme parent (exclut le nœud lui-même et tous ses sous-descendants pour éviter les cycles)
+            const getDescendantIds = (rootId) => {
+                const desc = new Set([rootId]);
+                let changed = true;
+                while (changed) {
+                    changed = false;
+                    for (const n of nodes) {
+                        if (n.parentId && desc.has(n.parentId) && !desc.has(n.id)) {
+                            desc.add(n.id);
+                            changed = true;
+                        }
+                    }
+                }
+                return desc;
+            };
+            const forbiddenIds = getDescendantIds(node.id);
+            const possibleParents = nodes.filter(n => !forbiddenIds.has(n.id));
+            const exc = node.routingExceptions || { enabled: false, action: 'KEEP_LOCAL', targetCollectorAccount: '', subCriteria: [] };
+
+            panel.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;">
+                    <strong style="font-size:14px;color:#fff;">⚙️ Nœud : ${escapeHtml(node.name)}</strong>
+                    <button type="button" class="btn danger" id="btn-insp-delete" style="padding:3px 8px;font-size:10px;">🗑️ Supprimer</button>
+                </div>
+
+                <div>
+                    <label class="form-label">Nom du Groupe / Rôle</label>
+                    <input type="text" id="insp-name" class="input" style="width:100%;font-weight:700;" value="${escapeHtml(node.name)}">
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;">
+                    <div>
+                        <label class="form-label">Rattaché au dossier / groupe parent</label>
+                        <select id="insp-parent" class="select" style="width:100%;">
+                            <option value="">👑 Aucun (Dossier Racine)</option>
+                            ${possibleParents.map(p => {
+                                const isRoot = !p.parentId;
+                                return `<option value="${escapeHtml(p.id)}" ${node.parentId === p.id ? 'selected' : ''}>${isRoot ? '👑 ' : '📁 '}${escapeHtml(p.name)}</option>`;
+                            }).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">⚖️ Priorité Arbitrage</label>
+                        <select id="insp-priority" class="select" style="width:100%;font-weight:700;">
+                            <option value="20" ${(node.priority || 10) === 20 ? 'selected' : ''} style="color:#38bdf8;">🔥 Haute (Écrase les autres)</option>
+                            <option value="10" ${(node.priority || 10) === 10 ? 'selected' : ''} style="color:#f8fafc;">⚖️ Normale (Par profondeur)</option>
+                            <option value="0" ${(node.priority || 10) === 0 ? 'selected' : ''} style="color:#94a3b8;">💤 Faible (S'efface devant sous-catégories)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Couleur</label>
+                        <input type="color" id="insp-color" value="${escapeHtml(node.color || '#6366f1')}" style="width:42px;height:32px;border:none;background:transparent;cursor:pointer;">
+                    </div>
+                </div>
+
+                <div style="border-top:1px solid var(--border);padding-top:10px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <label class="form-label" style="margin:0;">🔗 Liaison aux tags existants par compte</label>
+                        <span style="font-size:10px;color:var(--text-muted);">Sélectionnez un tag existant ou laissez sur créer</span>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;padding-right:2px;">
+                        ${state.accounts.map(acc => {
+                            const accTags = state.accountsData[acc.id]?.tags || [];
+                            const boundList = node.accountTagBindings?.[acc.id] || [];
+                            const currentBound = boundList[0] || '';
+
+                            const normalTags = accTags.filter(t => !isWeirdTagName(t.name));
+                            const weirdTags = accTags.filter(t => isWeirdTagName(t.name));
+
+                            return `
+                                <div style="display:flex;flex-direction:column;gap:4px;background:rgba(30,41,59,0.55);padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.05);">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                                        <span style="font-size:11px;font-weight:700;color:#f8fafc;">${escapeHtml(acc.username || acc.label)}</span>
+                                        <span style="font-size:9px;color:#94a3b8;">${accTags.length} tag(s) en base</span>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <select class="select" data-insp-bind="${escapeHtml(acc.id)}" style="flex:1;padding:5px 8px;font-size:11px;">
+                                            <option value="">— Aucun tag lié —</option>
+                                            <option value="__CREATE_NEW__" style="color:#38bdf8;font-weight:bold;">✨ + Créer un nouveau tag au nom du nœud...</option>
+                                            ${normalTags.length > 0 ? `
+                                                <optgroup label="🏷️ Tags de ${escapeHtml(acc.username || acc.label)} (${normalTags.length})">
+                                                    ${normalTags.map(t => `<option value="${escapeHtml(t.name)}" ${currentBound === t.name ? 'selected' : ''}>🏷️ ${escapeHtml(t.name)}</option>`).join('')}
+                                                </optgroup>
+                                            ` : ''}
+                                            ${weirdTags.length > 0 ? `
+                                                <optgroup label="⚠️ UUIDs techniques (${weirdTags.length})">
+                                                    ${weirdTags.map(t => `<option value="${escapeHtml(t.name)}" ${currentBound === t.name ? 'selected' : ''}>⚠️ UUID: ${escapeHtml(t.name.slice(0, 8))}...${escapeHtml(t.name.slice(-4))}</option>`).join('')}
+                                                </optgroup>
+                                            ` : ''}
+                                        </select>
+                                        <input type="text" data-insp-newname="${escapeHtml(acc.id)}" class="input" style="flex:1;display:none;padding:4px 8px;font-size:11px;border-color:#38bdf8;" placeholder="Nom personnalisé...">
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <div style="border-top:1px solid var(--border);padding-top:10px;background:rgba(239,68,68,0.07);padding:10px;border-radius:8px;border:1px solid rgba(239,68,68,0.25);">
+                    <label class="form-label" style="color:#fca5a5;">⚡ Règle d'Exception & Redirection vers Collectionneur</label>
+                    <select id="insp-exc-action" class="select" style="width:100%;margin-bottom:8px;font-weight:700;">
+                        <option value="KEEP_LOCAL" ${exc.action === 'KEEP_LOCAL' ? 'selected' : ''}>🛡️ Conserver sur chaque compte (KEEP_LOCAL)</option>
+                        <option value="ROUTE_TO_COLLECTOR" ${exc.action === 'ROUTE_TO_COLLECTOR' ? 'selected' : ''}>📦 Rediriger vers un Collectionneur (Exception)</option>
+                    </select>
+
+                    <div id="insp-exc-collector-box" style="display:${exc.action === 'ROUTE_TO_COLLECTOR' ? 'flex' : 'none'};flex-direction:column;gap:8px;">
+                        <div>
+                            <label class="form-label">Compte Collectionneur Cible</label>
+                            <select id="insp-exc-collector" class="select" style="width:100%;">
+                                ${state.accounts.map(acc => {
+                                    const u = acc.username || acc.label;
+                                    return `<option value="${escapeHtml(u)}" ${exc.targetCollectorAccount === u ? 'selected' : ''}>🎯 ${escapeHtml(u)}</option>`;
+                                }).join('')}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:8px;">
+                        <label class="form-label">Mots-clés / Sous-critères déclenchant ce nœud (séparés par virgule)</label>
+                        <input type="text" id="insp-exc-criteria" class="input" style="width:100%;" placeholder="Ex: militaire, général, officier, soldat" value="${escapeHtml((exc.subCriteria || []).join(', '))}">
+                    </div>
+
+                    <div style="margin-top:10px;padding-top:8px;border-top:1px dashed rgba(239,68,68,0.3);">
+                        <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#fca5a5;cursor:pointer;font-weight:700;">
+                            <input type="checkbox" id="insp-remove-subtags" ${node.removeSubCategoryTags ? 'checked' : ''} style="cursor:pointer;">
+                            🧹 Supprimer les tags des sous-dossiers rattachés (fusionner sous ${escapeHtml(node.name)})
+                        </label>
+                        <div style="font-size:10px;color:var(--text-muted);margin-left:22px;margin-top:2px;">
+                            Évite les doublons : si ce nœud l'emporte, les tags des catégories enfants (ex: Villes & Territoires) seront retirés de la carte.
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" class="btn success" id="btn-insp-save" style="width:100%;justify-content:center;">
+                    💾 Enregistrer ce Nœud & Distribuer les Tags
+                </button>
+            `;
+
+            panel.querySelector('#insp-exc-action').addEventListener('change', (e) => {
+                panel.querySelector('#insp-exc-collector-box').style.display =
+                    e.target.value === 'ROUTE_TO_COLLECTOR' ? 'flex' : 'none';
+            });
+
+            // Affichage/Masquage de l'input nom personnalisé si __CREATE_NEW__ est sélectionné
+            panel.querySelectorAll('[data-insp-bind]').forEach(sel => {
+                sel.addEventListener('change', () => {
+                    const accId = sel.dataset.inspBind;
+                    const nameInput = panel.querySelector(`[data-insp-newname="${accId}"]`);
+                    if (nameInput) {
+                        if (sel.value === '__CREATE_NEW__') {
+                            nameInput.style.display = 'block';
+                            if (!nameInput.value) nameInput.value = panel.querySelector('#insp-name').value.trim() || node.name;
+                            nameInput.focus();
+                        } else {
+                            nameInput.style.display = 'none';
+                        }
+                    }
+                });
+            });
+
+            panel.querySelector('#btn-insp-delete').addEventListener('click', async () => {
+                state.config.metaTags = state.config.metaTags.filter(n => n.id !== node.id && n.parentId !== node.id);
+                selectedHierarchyNodeId = state.config.metaTags[0]?.id || null;
+                await window.wmTriageAPI.saveConfig(state.config);
+                renderHierarchyStudio();
+                renderMetaTagsAndRoutingSidebar();
+                renderMetaFilterOptions();
+            });
+
+            panel.querySelector('#btn-insp-save').addEventListener('click', async () => {
+                const btn = panel.querySelector('#btn-insp-save');
+                btn.disabled = true;
+                btn.textContent = '⏳ Sauvegarde...';
+
+                try {
+                    node.name = panel.querySelector('#insp-name').value.trim() || node.name;
+                    node.masterName = node.name;
+                    node.parentId = panel.querySelector('#insp-parent').value || null;
+                    node.priority = parseInt(panel.querySelector('#insp-priority').value, 10) || 10;
+                    node.removeSubCategoryTags = Boolean(panel.querySelector('#insp-remove-subtags')?.checked);
+                    node.isSuperGroup = !node.parentId;
+                    node.color = panel.querySelector('#insp-color').value;
+
+                    const aliasSet = new Set([node.name]);
+                    node.accountTagBindings = {};
+                    
+                    for (const sel of panel.querySelectorAll('[data-insp-bind]')) {
+                        const accId = sel.dataset.inspBind;
+                        const val = sel.value.trim();
+
+                        if (val === '__CREATE_NEW__') {
+                            const nameInput = panel.querySelector(`[data-insp-newname="${accId}"]`);
+                            const targetName = (nameInput?.value.trim()) || node.name;
+                            try {
+                                const created = await window.wmTriageAPI.ensureTag(accId, targetName, node.color);
+                                if (created?.name) {
+                                    node.accountTagBindings[accId] = [created.name];
+                                    aliasSet.add(created.name);
+                                    if (!state.accountsData[accId]) state.accountsData[accId] = { tags: [] };
+                                    if (!state.accountsData[accId].tags.some(t => t.name === created.name)) {
+                                        state.accountsData[accId].tags.push(created);
+                                    }
+                                }
+                            } catch (e) {
+                                console.error(`Erreur création tag pour ${accId}:`, e);
+                            }
+                        } else if (val) {
+                            node.accountTagBindings[accId] = [val];
+                            aliasSet.add(val);
+                        }
+                    }
+
+                    const action = panel.querySelector('#insp-exc-action').value;
+                    const collector = panel.querySelector('#insp-exc-collector')?.value || '';
+                    const subCriteria = panel.querySelector('#insp-exc-criteria').value
+                        .split(',')
+                        .map(s => s.trim())
+                        .filter(Boolean);
+
+                    node.routingExceptions = {
+                        enabled: true,
+                        action,
+                        targetCollectorAccount: action === 'ROUTE_TO_COLLECTOR' ? collector : '',
+                        consolidatedTagName: action === 'ROUTE_TO_COLLECTOR' && collector ? `📦 Pour ${collector}` : '',
+                        subCriteria
+                    };
+                    node.aliases = Array.from(aliasSet);
+
+                    await window.wmTriageAPI.saveConfig(state.config);
+                    await triggerFastTagsSync();
+                    renderHierarchyStudio();
+                    renderCardsTable();
+                    logExec(`✅ Nœud hiérarchique "${node.name}" mis à jour.`, 'ok');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = '💾 Enregistrer ce Nœud & Distribuer les Tags';
+                }
+            });
+        }
+        
+        bootStudio();
+    })();
+    </script>
+</body>
+</html>

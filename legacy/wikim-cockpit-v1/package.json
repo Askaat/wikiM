@@ -1,0 +1,47 @@
+{
+  "name": "wikim-app-client",
+  "productName": "WikiM Cockpit",
+  "version": "1.0.0",
+  "description": "WikiM App Client - Cockpit Multi-Comptes Electron pour Wiki-Masters",
+  "author": "Nono / Askaat",
+  "main": "app/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build:portable": "electron-builder --win portable",
+    "build:dir": "electron-builder --win dir",
+    "build:all": "electron-builder --win portable nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.askaat.wikim.cockpit",
+    "productName": "WikiM Cockpit",
+    "asar": true,
+    "compression": "maximum",
+    "files": [
+      "app/**/*",
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-Portable.${ext}"
+    },
+    "portable": {
+      "artifactName": "WikiM_Cockpit_v${version}_Portable.exe"
+    }
+  }
+}

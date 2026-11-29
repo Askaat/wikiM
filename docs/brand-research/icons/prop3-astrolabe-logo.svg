@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 70" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Text Clean Gradient -->
+    <linearGradient id="p3-txt" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#e0f2fe" />
+      <stop offset="100%" stop-color="#93c5fd" />
+    </linearGradient>
+
+    <!-- Star Core Gradient -->
+    <linearGradient id="p3-l-star" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="50%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#60a5fa" />
+    </linearGradient>
+
+    <filter id="p3-l-glow">
+      <feGaussianBlur stdDeviation="2" result="b" />
+      <feMerge>
+        <feMergeNode in="b" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- ==================== 1. MINI ASTROLABE ICON (48x48) ==================== -->
+  <g transform="translate(10, 11)" filter="url(#p3-l-glow)">
+    <rect width="48" height="48" rx="12" fill="#060b17" stroke="rgba(56, 189, 248, 0.3)" stroke-width="1" />
+    <!-- Meridian circle -->
+    <circle cx="24" cy="24" r="14" stroke="rgba(56, 189, 248, 0.4)" stroke-width="1" stroke-dasharray="4 2" />
+    <!-- 4-point star -->
+    <polygon points="24,10 25.5,22.5 38,24 25.5,25.5 24,38 22.5,25.5 10,24 22.5,22.5" fill="url(#p3-l-star)" />
+    <!-- Center node -->
+    <circle cx="24" cy="24" r="2.2" fill="#020617" stroke="#38bdf8" stroke-width="0.8" />
+    <circle cx="24" cy="24" r="1" fill="#ffffff" />
+  </g>
+
+  <!-- ==================== 2. ASTRONOMICAL TECHNICAL TYPOGRAPHY ==================== -->
+  <g transform="translate(78, 22)" fill="url(#p3-txt)">
+    <!-- A -->
+    <path d="M 13.5 0 L 0 26 L 5.5 26 L 9.2 18.8 L 17.8 18.8 L 21.5 26 L 27 26 L 13.5 0 Z M 13.5 7 L 16.5 14.5 L 10.5 14.5 Z" />
+    <!-- E -->
+    <path d="M 37 0 L 57 0 L 57 4.2 L 42.8 4.2 L 42.8 11 L 55 11 L 55 15.2 L 42.8 15.2 L 42.8 21.8 L 57 21.8 L 57 26 L 37 26 Z" />
+    <!-- T -->
+    <path d="M 66 0 L 88 0 L 88 4.2 L 79.8 4.2 L 79.8 26 L 74.2 26 L 74.2 4.2 L 66 4.2 Z" />
+    <!-- H -->
+    <path d="M 98 0 L 103.6 0 L 103.6 11 L 115.4 11 L 115.4 0 L 121 0 L 121 26 L 115.4 26 L 115.4 15.2 L 103.6 15.2 L 103.6 26 L 98 26 Z" />
+    <!-- E -->
+    <path d="M 131 0 L 151 0 L 151 4.2 L 136.8 4.2 L 136.8 11 L 149 11 L 149 15.2 L 136.8 15.2 L 136.8 21.8 L 151 21.8 L 151 26 L 131 26 Z" />
+    <!-- R -->
+    <path d="M 161 0 L 175 0 C 180.5 0, 183.5 2.8, 183.5 7.2 C 183.5 10.8, 181 13.2, 177 14.2 L 184 26 L 178 26 L 172 15.2 L 166.6 15.2 L 166.6 26 L 161 26 Z M 166.6 4.2 L 174.5 4.2 C 176.8 4.2, 178 5.2, 178 7.2 C 178 9.2, 176.8 10.2, 174.5 10.2 L 166.6 10.2 Z" />
+  </g>
+
+  <!-- ==================== 3. BADGE "POLARIS / NAV" ==================== -->
+  <g transform="translate(286, 26)">
+    <rect width="84" height="18" rx="4" fill="#0284c7" fill-opacity="0.12" stroke="#38bdf8" stroke-opacity="0.3" stroke-width="0.8" />
+    <circle cx="9" cy="9" r="2" fill="#38bdf8" />
+    <text x="17" y="12.2" font-family="'JetBrains Mono', 'Space Mono', monospace" font-size="8.5" font-weight="600" letter-spacing="1.2" fill="#38bdf8">POLARIS</text>
+  </g>
+</svg>

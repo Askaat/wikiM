@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="aether-obsidian">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WikiM Native — Hotbar &amp; HUD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app-shell" class="hotbar-shell">
+        <!-- ==================== 1. HEADER NATIVE MINIMALISTE ==================== -->
+        <header id="native-header">
+            <!-- Haut Gauche : Logo + Titre + Bouton Sync Reload -->
+            <div class="nh-left">
+                <div class="nh-logo" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <rect x="4" y="2" width="16" height="20" rx="3" />
+                        <line x1="8" y1="7" x2="16" y2="7" />
+                        <line x1="8" y1="11" x2="16" y2="11" />
+                        <line x1="8" y1="15" x2="12" y2="15" />
+                    </svg>
+                </div>
+                <div class="nh-titles">
+                    <span class="nh-brand">WikiM</span>
+                    <span class="nh-badge">NATIVE</span>
+                </div>
+                <div class="nh-sync-row">
+                    <span class="nh-sync-dot"></span>
+                    <span class="nh-sync-text">• <span id="gp-accounts-total">5</span> comptes synchronisés</span>
+                    <button id="btn-sync-all-accounts" class="nh-reload-btn" title="Synchroniser tous les comptes via RPC (Packs &amp; WB)">
+                        <svg id="sync-reload-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Haut Droite : Dropdown Compte Déroulant + Solde WB + Bouton Aide -->
+            <div class="nh-right">
+                <!-- Dropdown Interactif de Sélection de Compte -->
+                <div class="nh-account-dropdown-wrap" id="account-dropdown-wrapper">
+                    <div class="nh-account-pill" id="studio-account-pill" title="Changer de compte actif">
+                        <span class="nh-acc-dot"></span>
+                        <span id="studio-active-username" class="nh-acc-name">420askaat</span>
+                        <svg class="nh-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+
+                    <!-- Menu Déroulant Flottant des Comptes -->
+                    <div class="nh-dropdown-menu" id="accounts-dropdown-menu" style="display: none;">
+                        <div class="ndm-header">
+                            <span>SÉLECTION DU COMPTE</span>
+                            <span class="ndm-count" id="ndm-accounts-count">5</span>
+                        </div>
+                        <div class="ndm-list" id="ndm-accounts-list">
+                            <!-- Rempli dynamiquement par renderer.js -->
+                        </div>
+                        <div class="ndm-footer">
+                            <button id="btn-dropdown-add-acc" class="ndm-add-btn">+ Ajouter un compte</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="nh-wb-pill" title="Trésorerie du compte actif">
+                    <span class="nh-wb-diamond">◇</span>
+                    <span id="wt-total-wb" class="nh-wb-val">172</span>
+                </div>
+
+                <button id="btn-help-modal" class="nh-circle-btn" title="Aide &amp; Raccourcis clavier (Ctrl+K)">
+                    <span>?</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== 2. SOUS-BARRE CONTEXTUELLE ==================== -->
+        <nav id="sub-mode-bar" aria-label="Modes de tirage">
+            <div class="sm-tabs-row" id="pulls-submodes-row">
+                <button class="sm-tab active" data-pull-mode="classic" id="tab-classic">
+                    Ouverture classique
+                </button>
+                <button class="sm-tab" data-pull-mode="bulk" id="tab-bulk-opener">
+                    Bulk Opener
+                </button>
+                <button class="sm-tab" data-pull-mode="tinder" id="btn-topbar-tinder">
+                    Mode Tinder
+                </button>
+                <button class="sm-tab" data-pull-mode="saved" id="tab-saved-pulls">
+                    Tirages sauvegardés
+                </button>
+            </div>
+
+            <a href="#" class="sm-link-help" id="link-how-it-works">Comment ça marche ? ↗</a>
+        </nav>
+
+        <!-- ==================== 3. GRAND CANVAS CENTRAL : SCÈNE HUD 3 ZONES (PULLS NATIVE) ==================== -->
+        <main id="viewport-slot" class="hud-main-canvas ws-pane active" data-ws-pane="game">
+            <!-- HUD GAUCHE : MÉTRIQUES COMPTE & RÉSERVE -->
+            <aside class="hud-col hud-left">
+                <!-- Bloc Compte Actif -->
+                <div class="hud-metric-card">
+                    <div class="hud-card-label">COMPTE ACTIF</div>
+                    <div class="hud-big-counter">
+                        <span id="studio-active-packs" class="hud-num-big">7</span>
+                        <span class="hud-num-denom">/ 10</span>
+                    </div>
+                    <div class="hud-card-sub">paquets disponibles</div>
+                    
+                    <!-- Jauge à segments horizontaux néon -->
+                    <div class="hud-segments-track" id="hud-segments-track">
+                        <span class="seg active"></span>
+                        <span class="seg active"></span>
+                        <span class="seg active"></span>
+                        <span class="seg active"></span>
+                        <span class="seg active"></span>
+                        <span class="seg active"></span>
+                        <span class="seg active"></span>
+                        <span class="seg"></span>
+                        <span class="seg"></span>
+                        <span class="seg"></span>
+                    </div>
+                    
+                    <div class="hud-timer-row">
+                        <span id="next-pack-timer-lbl">Prochain paquet dans 8 min</span>
+                    </div>
+                </div>
+
+                <!-- Ligne de séparation fine -->
+                <div class="hud-divider"></div>
+
+                <!-- Bloc Réserve Globale -->
+                <div class="hud-metric-card">
+                    <div class="hud-card-label">RÉSERVE GLOBALE</div>
+                    <div class="hud-big-counter">
+                        <span id="wt-total-packs" class="hud-num-big">28</span>
+                        <span class="hud-num-denom">/ 50</span>
+                    </div>
+                    <div class="hud-card-sub"><span id="accounts-count">5</span> comptes connectés</div>
+                    <button id="btn-open-manage-accounts" class="hud-action-link">
+                        Gérer les comptes ↗
+                    </button>
+                </div>
+            </aside>
+
+            <!-- SCÈNE CENTRALE : LE BOOSTER & BOUTON D'OUVERTURE MASSIF -->
+            <section class="hud-col hud-center">
+                <div class="center-intro">
+                    <div class="ci-eyebrow">LES CONNAISSANCES SE COLLECTIONNENT</div>
+                    <h1 class="ci-title">Ouvrir un paquet</h1>
+                    <p class="ci-sub">Découvrez 5 nouvelles cartes Wikipédia.</p>
+                </div>
+
+                <!-- Booster 3D Stylisé Violet -->
+                <div class="booster-container" id="booster-3d-card" title="Cliquez pour ouvrir un paquet">
+                    <div class="booster-ambient-glow"></div>
+                    <div class="booster-card-body">
+                        <div class="booster-crimp top"></div>
+                        <div class="booster-inner-art">
+                            <div class="booster-diagonal-sheen"></div>
+                            <div class="booster-emblem">
+                                <span class="booster-sparkle">✦</span>
+                            </div>
+                            <div class="booster-edition-text">ÉDITION NATIVE</div>
+                        </div>
+                        <div class="booster-crimp bottom"></div>
+                    </div>
+                </div>
+
+                <!-- Boutons d'Action Centraux -->
+                <div class="center-cta-group">
+                    <button id="btn-open-all-packs-active" class="btn-neon-massive">
+                        <span id="cta-open-active-label">Ouvrir 7 paquets →</span>
+                    </button>
+
+                    <button id="btn-open-all-packs-global" class="btn-subtle-link">
+                        Ouvrir sur tous les comptes
+                    </button>
+
+                    <div class="status-auto-tag-row">
+                        <span class="sat-check">✓</span>
+                        <span>Tri automatique activé</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HUD DROIT : DERNIERS TIRAGES / FLUX TEMPS RÉEL -->
+            <aside class="hud-col hud-right">
+                <div class="hud-metric-card feed-card">
+                    <div class="hud-card-label">DERNIERS TIRAGES</div>
+                    
+                    <div class="hud-feed-list" id="aether-live-feed-list">
+                        <div class="hud-feed-item">
+                            <div class="hfi-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h8"/></svg>
+                            </div>
+                            <div class="hfi-content">
+                                <div class="hfi-main">40 paquets ouverts</div>
+                                <div class="hfi-sub">Ouverture groupée • il y a 2 min</div>
+                            </div>
+                        </div>
+
+                        <div class="hud-feed-item">
+                            <div class="hfi-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h8"/></svg>
+                            </div>
+                            <div class="hfi-content">
+                                <div class="hfi-main">5 cartes ajoutées</div>
+                                <div class="hfi-sub">420askaat • il y a 18 min</div>
+                            </div>
+                        </div>
+
+                        <div class="hud-feed-item">
+                            <div class="hfi-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h8"/></svg>
+                            </div>
+                            <div class="hfi-content">
+                                <div class="hfi-main">5 cartes ajoutées</div>
+                                <div class="hfi-sub">420Nono • il y a 32 min</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="#" class="hud-action-link" id="tab-view-all-pulls">
+                        Voir tous les tirages ↗
+                    </a>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Panneau Collection Studio Natif (Multi-Comptes & Cartes Néon) -->
+        <section id="pane-collection" class="hud-fullscreen-pane ws-pane" data-ws-pane="collection" style="display:none;">
+            
+            <!-- A. LIGNE SUPÉRIEURE : TITRE, SÉLECTEUR CENTRAL DE COMPTE & ACTIONS -->
+            <div class="col-header-bar">
+                <div class="col-hb-left">
+                    <h2 class="col-studio-title">Collection</h2>
+                    <span id="col-studio-subtitle" class="col-studio-sub">Chargement des inventaires Supabase...</span>
+                </div>
+
+                <!-- Sélecteur de compte central (remplace "Afficher mon Bulk") -->
+                <div class="col-hb-center">
+                    <div class="col-scope-pill-wrap">
+                        <span class="col-scope-icon">🌐</span>
+                        <select id="col-account-scope-select" class="col-scope-select" title="Choisir le périmètre de la collection">
+                            <option value="ALL" selected>Tous les comptes (Consolidé)</option>
+                            <!-- Comptes individuels injectés dynamiquement -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-hb-right">
+                    <div class="col-wb-consolidated" title="Trésorerie cumulée de la sélection">
+                        <span class="nh-wb-diamond">◇</span>
+                        <span id="col-total-wb-display">0 WB</span>
+                    </div>
+                    <button id="btn-col-autotag-batch" class="col-action-btn primary" title="Analyser et suggérer des tags pour le lot actuel (200 cartes)">
+                        ⚡ Auto-Tag le lot
+                    </button>
+                    <button id="btn-col-toggle-select-mode" class="col-action-btn">
+                        ☑️ Sélectionner
+                    </button>
+                    <button id="btn-col-sync-supabase" class="col-action-btn" title="Forcer la synchronisation Supabase de tous les comptes">
+                        🔄 Sync Supabase
+                    </button>
+                </div>
+            </div>
+
+            <!-- B. LIGNE DES FILTRES : RECHERCHE, RARETÉS NÉON, TAGS, DOUBLONS & TRIS -->
+            <div class="col-filters-toolbar">
+                <div class="col-search-row">
+                    <div class="col-search-input-wrap">
+                        <svg class="col-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="col-search-input" class="col-search-input" placeholder="Rechercher par titre, mot-clé, description ou #tag...">
+                        <button id="btn-col-clear-search" class="col-clear-search-btn" style="display:none;">✕</button>
+                    </div>
+
+                    <select id="col-tag-filter" class="col-filter-select">
+                        <option value="ALL">🏷️ Toutes les étiquettes</option>
+                    </select>
+
+                    <select id="col-filter-mode" class="col-filter-select">
+                        <option value="all">📦 Toutes les cartes</option>
+                        <option value="duplicates">♊ Doublons uniquement (x2+)</option>
+                        <option value="cross_duplicates">🔀 Doublons inter-comptes</option>
+                        <option value="single">☝️ Exemplaire unique (x1)</option>
+                        <option value="shiny">✨ Shiny / Holographiques</option>
+                        <option value="untagged">⚪ Sans étiquette</option>
+                    </select>
+
+                    <select id="col-sort-by" class="col-filter-select">
+                        <option value="rarity_desc">✨ Tri : Rareté (L → C)</option>
+                        <option value="rarity_asc">✨ Tri : Rareté (C → L)</option>
+                        <option value="atk_desc">⚔️ Tri : Attaque (Décroissant)</option>
+                        <option value="def_desc">🛡️ Tri : Défense (Décroissant)</option>
+                        <option value="power_desc">🔥 Tri : Puissance totale (ATK+DEF)</option>
+                        <option value="price_desc">🪙 Tri : Cote Marché WB (Haut → Bas)</option>
+                        <option value="qty_desc">📚 Tri : Quantité possédée</option>
+                        <option value="title_asc">🔤 Tri : Ordre alphabétique (A → Z)</option>
+                        <option value="recent_desc">🕒 Tri : Obtenues récemment</option>
+                    </select>
+                </div>
+
+                <!-- Pastilles de Rareté Néon + Pagination & Taille des lots -->
+                <div class="col-sub-bar">
+                    <div class="col-rarity-pills" id="col-rarity-filters">
+                        <button class="r-pill active" data-r="ALL">Toutes</button>
+                        <button class="r-pill r-L+" data-r="L+">L+</button>
+                        <button class="r-pill r-L" data-r="L">L</button>
+                        <button class="r-pill r-UR" data-r="UR">UR</button>
+                        <button class="r-pill r-SR" data-r="SR">SR</button>
+                        <button class="r-pill r-R" data-r="R">R</button>
+                        <button class="r-pill r-PC" data-r="PC">PC</button>
+                        <button class="r-pill r-C" data-r="C">C</button>
+                    </div>
+
+                    <!-- Contrôleur de Pagination & Taille de lot (200 par défaut) -->
+                    <div class="col-pagination-controls">
+                        <div class="col-batch-size-group">
+                            <span class="col-batch-label">Lot :</span>
+                            <button class="batch-btn" data-batch="50">50</button>
+                            <button class="batch-btn" data-batch="100">100</button>
+                            <button class="batch-btn active" data-batch="200">200</button>
+                            <button class="batch-btn" data-batch="500">500</button>
+                        </div>
+
+                        <div class="col-page-nav">
+                            <button id="btn-col-prev-page" class="page-nav-btn">← Précédent</button>
+                            <span id="col-page-indicator" class="page-indicator-text">Page 1 / 1</span>
+                            <button id="btn-col-next-page" class="page-nav-btn">Suivant →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barre d'actions groupées (visible en mode sélection) -->
+            <div id="col-bulk-action-bar" class="col-bulk-bar" style="display:none;">
+                <span id="col-selected-count" class="col-sel-badge">0 carte(s) sélectionnée(s)</span>
+                <div class="col-bulk-btns">
+                    <button id="btn-col-select-page" class="col-action-btn">Tout sélectionner sur la page</button>
+                    <button id="btn-col-clear-sel" class="col-action-btn">Désélectionner</button>
+                </div>
+            </div>
+
+            <!-- C. GRILLE DES CARTES NÉON -->
+            <div id="col-cards-grid" class="neon-collection-grid"></div>
+        </section>
+
+        <!-- ==================== 4. WORKSPACES NATIVE DÉCOUPLÉS ==================== -->
+        <!-- Panneau Tags Studio Natif (Arborescence, Règles & Smart Trade) -->
+        <section id="pane-tags" class="hud-fullscreen-pane ws-pane" data-ws-pane="tags" style="display:none;">
+            <!-- Header du studio des tags -->
+            <div class="tags-header-bar">
+                <div class="tags-hb-left">
+                    <h2 class="tags-studio-title">🏷️ Studio des Tags &amp; Smart Routing</h2>
+                    <span id="tags-studio-subtitle" class="tags-studio-sub">Arborescence hiérarchique, règles de détection NLP, assignation multi-comptes et logiques d'échange.</span>
+                </div>
+                <div class="tags-hb-right">
+                    <button type="button" class="btn-tags-action" id="btn-tags-init-presets" title="Injecte automatiquement '⭐ Gardé' et '💰 À Vendre' sur tous les comptes">
+                        ⭐ Statuts Globaux
+                    </button>
+                    <button type="button" class="btn-tags-action" id="btn-tags-new-supergroup" title="Créer un nouveau dossier racine">
+                        👑 + Super-Groupe
+                    </button>
+                    <button type="button" class="btn-tags-action" id="btn-tags-new-subgroup" title="Créer un sous-dossier dans le groupe sélectionné">
+                        📁 + Sous-Groupe
+                    </button>
+                    <button type="button" class="btn-neon-save" id="btn-tags-save-config" title="Sauvegarder les modifications">
+                        💾 Enregistrer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Workspace 3 Colonnes -->
+            <div class="tags-studio-layout">
+                <!-- Colonne 1 : Arbre Hiérarchique des Tags -->
+                <div class="tags-col tags-col-tree">
+                    <div class="tags-col-header">
+                        <span class="tags-col-title">📁 Arborescence des Tags</span>
+                        <span id="tags-tree-count-badge" class="tags-pill-badge">0 groupe(s)</span>
+                    </div>
+                    <div class="tags-search-wrap">
+                        <input type="text" id="tags-tree-search" class="tags-input-search" placeholder="Filtrer l'arbre...">
+                    </div>
+                    <div id="tags-tree-container" class="tags-tree-scroll">
+                        <!-- Nœuds de l'arbre générés dynamiquement -->
+                    </div>
+                </div>
+
+                <!-- Colonne 2 : Règles, Critères & Mots-clés NLP -->
+                <div class="tags-col tags-col-rules" id="tags-inspector-rules">
+                    <div class="tags-col-header">
+                        <span class="tags-col-title">⚙️ Règles &amp; Critères NLP</span>
+                        <span id="tags-active-node-name" class="tags-pill-badge" style="background:rgba(168,85,247,0.2);color:#c084fc;">Aucun nœud</span>
+                    </div>
+                    <div id="tags-rules-content" class="tags-panel-scroll">
+                        <div class="tags-empty-hint">Sélectionnez un tag ou dossier dans l'arbre pour éditer ses règles.</div>
+                    </div>
+                </div>
+
+                <!-- Colonne 3 : Comptes Cibles & Logique Smart Trade -->
+                <div class="tags-col tags-col-routing" id="tags-inspector-routing">
+                    <div class="tags-col-header">
+                        <span class="tags-col-title">🤝 Comptes &amp; Smart Trade</span>
+                        <span class="tags-pill-badge">Routage 50/50</span>
+                    </div>
+                    <div id="tags-routing-content" class="tags-panel-scroll">
+                        <div class="tags-empty-hint">Sélectionnez un tag pour configurer les comptes et le routage.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Panneau Triage Studio (Recyclage / Tags / NLP) -->
+        <section id="pane-triage" class="hud-fullscreen-pane ws-pane" data-ws-pane="triage" style="display:none;">
+            <iframe id="triage-embedded-frame" src="../triage-studio/triage-studio.html" class="embedded-studio-frame"></iframe>
+        </section>
+
+        <!-- Panneau Smart Trades Desk Natif -->
+        <section id="pane-trades" class="hud-fullscreen-pane ws-pane" data-ws-pane="trades" style="display:none;">
+            <div class="hud-pane-header">
+                <div class="hph-left">
+                    <h2>🤝 Smart Trades Desk</h2>
+                    <p>Configuration des échanges automatisés inter-comptes (règle 50/50, arborescence des rôles et tags).</p>
+                </div>
+                <button class="top-btn" id="btn-return-web-trades">← Revenir aux Échanges Simples</button>
+            </div>
+            <div id="smart-trades-desk-root" class="native-pane-container">
+                <div class="st-split-view">
+                    <div class="st-column">
+                        <div class="st-col-header">
+                            <span id="st-left-acc-name">Compte Actif (Offre)</span>
+                            <span id="st-left-sel-badge" class="st-badge">0 / 50 cartes</span>
+                        </div>
+                        <input type="text" id="st-left-search" class="modal-input" placeholder="Filtrer mes cartes à donner...">
+                        <div id="st-left-cards-list" class="st-cards-scroll"></div>
+                    </div>
+                    <div class="st-center-balance">
+                        <div class="st-balance-card">
+                            <div class="st-bc-title">BALANCE ÉCHANGE</div>
+                            <div id="st-balance-status" class="st-bc-status">⚖️ 50 / 50 Équilibré</div>
+                            <div class="st-bc-values">
+                                <div>Offert : <span id="st-val-offered">0</span> WB</div>
+                                <div>Demandé : <span id="st-val-requested">0</span> WB</div>
+                            </div>
+                            <button id="btn-auto-detect-winwin" class="top-btn" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;">
+                                ✨ Auto-Détection Win-Win
+                            </button>
+                            <button id="btn-trigger-smart-trade-act" class="btn-neon-massive" style="width:100%;height:40px;margin-top:10px;">
+                                🚀 Lancer l'échange (100 max)
+                            </button>
+                        </div>
+                    </div>
+                    <div class="st-column">
+                        <div class="st-col-header">
+                            <select id="st-right-partner-select" class="modal-select"></select>
+                            <span id="st-right-sel-badge" class="st-badge">0 / 50 cartes</span>
+                        </div>
+                        <input type="text" id="st-right-search" class="modal-input" placeholder="Filtrer les cartes partenaires...">
+                        <div id="st-right-cards-list" class="st-cards-scroll"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Panneau Marché & Radar Sniper Natif (Multi-Comptes & Cartes Néon) -->
+        <section id="pane-market" class="hud-fullscreen-pane ws-pane" data-ws-pane="market" style="display:none;">
+            <!-- A. LIGNE SUPÉRIEURE : TITRE, SÉLECTEUR DE COMPTE & ACTIONS RAPIDES -->
+            <div class="mkt-header-bar">
+                <div class="mkt-hb-left">
+                    <h2 class="mkt-studio-title">Marché &amp; Sniper Desk</h2>
+                    <span id="mkt-studio-subtitle" class="mkt-studio-sub">Enchères en direct, radar outbid &amp; carnet d'ordres natif</span>
+                </div>
+
+                <div class="mkt-hb-center">
+                    <div class="mkt-account-pill-wrap">
+                        <span class="mkt-acc-dot"></span>
+                        <span class="mkt-acc-lbl">Compte actif :</span>
+                        <select id="mkt-active-account-select" class="mkt-acc-select" title="Compte utilisé pour enchérir ou vendre"></select>
+                    </div>
+                </div>
+
+                <div class="mkt-hb-right">
+                    <div class="mkt-wb-display" title="Trésorerie du compte actif">
+                        <span class="nh-wb-diamond">◇</span>
+                        <span id="mkt-active-wb-val">0</span>
+                        <span class="mkt-wb-unit">WB</span>
+                    </div>
+                    <button id="btn-mkt-trigger-sniper" class="mkt-action-btn primary" title="Basculer en mode Sniper Radar (< 1 min)">
+                        ⚡ Sniper Radar
+                    </button>
+                    <button id="btn-mkt-open-autosell" class="mkt-action-btn" title="Ouvrir le module de déstockage express des cartes marquées 💰 (-70% / 3h)">
+                        💰 Ventes Auto (-70%)
+                    </button>
+                    <button id="btn-mkt-refresh" class="mkt-action-btn" title="Actualiser les enchères en direct">
+                        🔄 Actualiser
+                    </button>
+                </div>
+            </div>
+
+            <!-- B. ONGLETS DU MARCHÉ : TOUT / FIN IMMINENTE / MES VENTES / MES ENCHÈRES / HISTORIQUE -->
+            <div class="mkt-submodes-bar">
+                <div class="mkt-tabs-group" id="mkt-tabs-row">
+                    <button class="mkt-tab active" data-mkt-tab="all">
+                        🔥 Toutes les offres (<span id="mkt-count-all">0</span>)
+                    </button>
+                    <button class="mkt-tab" data-mkt-tab="ending_soon">
+                        ⏱️ Fin imminente (<span id="mkt-count-sniper">0</span>)
+                    </button>
+                    <button class="mkt-tab" data-mkt-tab="selling">
+                        🏷️ Mes Ventes (<span id="mkt-count-selling">0</span>)
+                    </button>
+                    <button class="mkt-tab" data-mkt-tab="bidding">
+                        🎯 Mes Enchères (<span id="mkt-count-bidding">0</span>)
+                    </button>
+                    <button class="mkt-tab" data-mkt-tab="history">
+                        📜 Dernières Ventes Réelles
+                    </button>
+                </div>
+
+                <div class="mkt-live-status-pill">
+                    <span class="mkt-pulse-dot"></span>
+                    <span id="mkt-live-sync-indicator">Synchronisé en temps réel</span>
+                </div>
+            </div>
+
+            <!-- C. BARRE D'OUTILS ET FILTRES AVANCÉS NÉON -->
+            <div class="mkt-filters-toolbar">
+                <div class="mkt-search-row">
+                    <div class="mkt-search-input-wrap">
+                        <svg class="mkt-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="mkt-search-input" class="mkt-search-input" placeholder="Rechercher une carte, catégorie, mot-clé ou vendeur...">
+                        <button id="btn-mkt-clear-search" class="mkt-clear-search-btn" style="display:none;">✕</button>
+                    </div>
+
+                    <select id="mkt-status-filter" class="mkt-filter-select">
+                        <option value="ALL">📦 Toutes les annonces</option>
+                        <option value="has_bids">⚡ Enchères actives (avec offres)</option>
+                        <option value="no_bids">🏷️ Prix de base sans offre</option>
+                        <option value="unowned">✨ Cartes manquantes (non possédées)</option>
+                        <option value="outbid">🚨 Surenchéri uniquement (Outbid)</option>
+                    </select>
+
+                    <select id="mkt-sort-by" class="mkt-filter-select">
+                        <option value="time_asc">⏱️ Tri : Fin imminente (Temps restant)</option>
+                        <option value="price_asc">🪙 Tri : Prix le plus bas</option>
+                        <option value="price_desc">🪙 Tri : Prix le plus haut</option>
+                        <option value="rarity_desc">✨ Tri : Rareté (L+ → C)</option>
+                        <option value="rarity_asc">✨ Tri : Rareté (C → L+)</option>
+                        <option value="atk_desc">⚔️ Tri : Attaque</option>
+                        <option value="def_desc">🛡️ Tri : Défense</option>
+                        <option value="recent_desc">🕒 Tri : Récemment listées</option>
+                    </select>
+                </div>
+
+                <!-- Pastilles de Rareté Néon + Pagination -->
+                <div class="mkt-sub-bar">
+                    <div class="mkt-rarity-pills" id="mkt-rarity-filters">
+                        <button class="r-pill active" data-r="ALL">Toutes</button>
+                        <button class="r-pill r-L+" data-r="L+">L+</button>
+                        <button class="r-pill r-L" data-r="L">L</button>
+                        <button class="r-pill r-UR" data-r="UR">UR</button>
+                        <button class="r-pill r-SR" data-r="SR">SR</button>
+                        <button class="r-pill r-R" data-r="R">R</button>
+                        <button class="r-pill r-PC" data-r="PC">PC</button>
+                        <button class="r-pill r-C" data-r="C">C</button>
+                    </div>
+
+                    <div class="mkt-pagination-controls">
+                        <div class="mkt-batch-size-group">
+                            <span class="mkt-batch-label">Afficher :</span>
+                            <button class="batch-btn" data-mkt-batch="25">25</button>
+                            <button class="batch-btn active" data-mkt-batch="50">50</button>
+                            <button class="batch-btn" data-mkt-batch="100">100</button>
+                        </div>
+
+                        <div class="mkt-page-nav">
+                            <button id="btn-mkt-prev-page" class="page-nav-btn">← Précédent</button>
+                            <span id="mkt-page-indicator" class="page-indicator-text">Page 1 / 1</span>
+                            <button id="btn-mkt-next-page" class="page-nav-btn">Suivant →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- D. GRILLE DES ENCHÈRES NÉON -->
+            <div id="mkt-cards-grid" class="neon-market-grid">
+                <!-- Rempli dynamiquement par renderer.js -->
+            </div>
+        </section>
+
+        <!-- Panneau Radar Sniper & Marché Personnalisé (Compatibilité) -->
+        <section id="pane-radar" class="hud-fullscreen-pane ws-pane" data-ws-pane="radar" style="display:none;">
+            <div class="hud-pane-header">
+                <div class="hph-left">
+                    <h2>🎯 Radar Sniper &amp; Marché Personnalisé</h2>
+                    <p>Surveillance des enchères en direct avec filtres par mots-clés, rareté et détection outbid.</p>
+                </div>
+                <button class="top-btn" id="btn-return-web-market">← Revenir au Marché Simple</button>
+            </div>
+            <div class="native-pane-container" id="radar-pane-root"></div>
+        </section>
+
+        <!-- Panneau Studio de Thèmes -->
+        <section id="pane-themes" class="hud-fullscreen-pane ws-pane" data-ws-pane="themes" style="display:none;">
+            <div class="hud-pane-header">
+                <h2>🎨 Personnalisation &amp; Thèmes Néon</h2>
+                <p>Ajustez la lueur améthyste, obsidian ou cyberpunk.</p>
+            </div>
+            <div class="theme-presets-grid" id="theme-presets-grid">
+                <div class="theme-card active" data-theme-preset="aether-obsidian">
+                    <div class="theme-card-title">🔮 Aether Obsidian (Défaut)</div>
+                    <div class="theme-card-sub">Obsidian #0A0913 &amp; Améthyste #A855F7</div>
+                </div>
+                <div class="theme-card" data-theme-preset="cyberpunk-neon">
+                    <div class="theme-card-title">🌌 Cyberpunk Neon</div>
+                    <div class="theme-card-sub">Magenta &amp; Cyan électrique</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 5. LA HOTBAR (DOCK FLOTTANT INFÉRIEUR RÉAGENCÉ) ==================== -->
+        <div id="hotbar-hover-zone" aria-hidden="true"></div>
+        <nav id="aether-hotbar" aria-label="Hotbar de navigation">
+            <!-- 1. Pulls / Paquets -->
+            <button class="hotbar-btn active" data-hb-action="pulls" title="Paquets / Tirages natifs">
+                <span class="hb-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/></svg>
+                </span>
+                <span class="hb-label">Pulls</span>
+            </button>
+
+            <!-- 2. Collection Officielle -->
+            <button class="hotbar-btn" data-hb-action="collection" data-nav="/collection" title="Collection WikiMasters (avec thème)">
+                <span class="hb-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                </span>
+                <span class="hb-label">Collection</span>
+            </button>
+
+            <!-- 2.bis Tags Studio (Arborescence, Règles & Smart Trade) -->
+            <button class="hotbar-btn" data-hb-action="tags" title="Gestion des Tags & Arborescence">
+                <span class="hb-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                </span>
+                <span class="hb-label">Tags</span>
+            </button>
+
+            <!-- 3. Triage Studio (Recyclage) -->
+            <button class="hotbar-btn hb-triage-highlight" data-hb-action="triage" title="Triage Studio (Recyclage, Tags, NLP)">
+                <span class="hb-icon">
+                    <!-- Logo Recyclage SVG -->
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.043-1.771l1.092-2.094M17 19h2.185a1.83 1.83 0 0 0 1.57-.881 1.785 1.785 0 0 0 .043-1.771l-1.092-2.094"/>
+                        <path d="M12 4.5l3.5 6.5H8.5z"/>
+                        <path d="m11 16 1 3 1-3"/>
+                    </svg>
+                </span>
+                <span class="hb-label">Triage</span>
+            </button>
+
+            <!-- 4. Multiview (Split-View avec personnes) -->
+            <button class="hotbar-btn" data-hb-action="multiview" id="btn-toggle-multiview" title="Multiview (Vue simultanée de plusieurs comptes)">
+                <span class="hb-icon">
+                    <!-- Logo Personnes SVG -->
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </span>
+                <span class="hb-label">Multiview</span>
+            </button>
+
+            <!-- 5. Échanges -->
+            <button class="hotbar-btn" data-hb-action="trades" data-nav="/trades" title="Échanges WikiMasters (avec Smart Trades)">
+                <span class="hb-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                </span>
+                <span class="hb-label">Échanges</span>
+            </button>
+
+            <!-- 6. Marché -->
+            <button class="hotbar-btn" data-hb-action="market" data-nav="/marketplace" title="Marché WikiMasters (avec Radar Sniper)">
+                <span class="hb-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14 7 3-3 4 4-3 3"/><path d="m17 10 3.5 3.5a2.12 2.12 0 0 1 0 3l-4 4a2.12 2.12 0 0 1-3 0L10 17"/><path d="m2 22 7-7"/></svg>
+                </span>
+                <span class="hb-label">Marché</span>
+            </button>
+
+            <!-- 7. Profil -->
+            <button class="hotbar-btn" data-hb-action="profile" data-nav="/profile" title="Profil utilisateur">
+                <span class="hb-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <span class="hb-label">Profil</span>
+            </button>
+
+            <!-- 8. Toutes les cartes -->
+            <button class="hotbar-btn" data-hb-action="cards" data-nav="/cards" title="Toutes les cartes Wikipédia">
+                <span class="hb-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M7 2v20M17 2v20M2 12h20"/></svg>
+                </span>
+                <span class="hb-label">Toutes les cartes</span>
+            </button>
+
+            <!-- 9. Guilde (Bataille retiré) -->
+            <button class="hotbar-btn" data-hb-action="guild" data-nav="/guild" title="Guilde">
+                <span class="hb-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <span class="hb-label">Guilde</span>
+            </button>
+
+            <!-- 10. Amis -->
+            <button class="hotbar-btn" data-hb-action="friends" data-nav="/friends" title="Amis &amp; Messages">
+                <span class="hb-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                </span>
+                <span class="hb-label">Amis</span>
+            </button>
+
+            <!-- 11. Thèmes & Paramètres -->
+            <button class="hotbar-btn hb-settings-btn" data-hb-action="themes" title="Paramètres &amp; Thèmes Néon">
+                <span class="hb-icon">⚙️</span>
+            </button>
+        </nav>
+
+        <!-- ==================== MODALES & CACHÉS COMPATIBILITÉ ==================== -->
+        <div id="add-account-modal" class="aether-modal-overlay" style="display: none;">
+            <div class="aether-modal-card">
+                <div class="modal-card-header">
+                    <div class="mch-title" id="account-modal-title">Nouveau Compte</div>
+                    <button class="btn-close-modal" id="btn-cancel-add-acc">✕</button>
+                </div>
+                <div class="modal-card-body">
+                    <p id="account-modal-desc" class="modal-desc">Connectez un compte avec partition Chromium isolée.</p>
+                    <input type="text" id="input-new-acc-label" class="modal-input" placeholder="Identifiant / Nom du compte">
+                    <div id="role-select-wrapper" style="margin-top:10px;">
+                        <select id="input-new-acc-role" class="modal-select">
+                            <option value="main">Compte Principal</option>
+                            <option value="alt">Compte Secondaire</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+                        <button id="btn-confirm-add-acc" class="btn-neon-massive" style="height:38px;padding:0 20px;font-size:12px;">Enregistrer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modale de revue détaillée d'Auto-Tagging (Diff & validation avant application Supabase) -->
+        <div id="col-autotag-modal" class="aether-modal-overlay" style="display:none;">
+            <div class="aether-modal-card autotag-modal-card">
+                <div class="modal-card-header">
+                    <div>
+                        <div class="mch-title" style="display:flex;align-items:center;gap:8px;">
+                            <span>⚡ Auto-Tag le lot : Revue détaillée</span>
+                            <span id="autotag-modal-badge" class="col-sel-badge">0 suggestion(s)</span>
+                        </div>
+                        <div class="modal-desc" style="margin-top:4px;">
+                            Vérifiez chaque suggestion avant d'appliquer les tags directement sur Supabase.
+                        </div>
+                    </div>
+                    <button class="btn-close-modal" id="btn-close-autotag-modal">✕</button>
+                </div>
+
+                <!-- Toolbar de filtrage et sélection -->
+                <div class="autotag-modal-toolbar">
+                    <div class="autotag-search-wrap">
+                        <input type="text" id="autotag-modal-search" class="modal-input" placeholder="Filtrer les cartes suggérées...">
+                    </div>
+                    <div class="autotag-btns-group">
+                        <button type="button" id="btn-autotag-check-all" class="col-action-btn">Tout cocher</button>
+                        <button type="button" id="btn-autotag-uncheck-all" class="col-action-btn">Tout décocher</button>
+                    </div>
+                </div>
+
+                <!-- Table / Liste défilante des cartes -->
+                <div class="autotag-diff-table-wrap">
+                    <table class="autotag-diff-table">
+                        <thead>
+                            <tr>
+                                <th style="width:40px;text-align:center;">
+                                    <input type="checkbox" id="autotag-master-checkbox" checked>
+                                </th>
+                                <th>Carte</th>
+                                <th>Compte</th>
+                                <th>Tags Actuels</th>
+                                <th>Nouveau Tag Suggéré</th>
+                                <th>Règle / Raison</th>
+                            </tr>
+                        </thead>
+                        <tbody id="autotag-diff-tbody">
+                            <!-- Lignes de revue générées dynamiquement -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pied de modale : Progression et Action Massive -->
+                <div class="autotag-modal-footer">
+                    <div id="autotag-progress-bar-wrap" style="display:none;flex:1;margin-right:16px;">
+                        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:4px;">
+                            <span id="autotag-progress-status">Application sur Supabase...</span>
+                            <span id="autotag-progress-pct">0%</span>
+                        </div>
+                        <div class="autotag-progress-track">
+                            <div id="autotag-progress-fill" class="autotag-progress-fill" style="width:0%;"></div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:10px;align-items:center;margin-left:auto;">
+                        <button type="button" class="col-action-btn" id="btn-cancel-autotag">Annuler</button>
+                        <button type="button" class="btn-neon-massive" id="btn-apply-autotag-confirmed" style="height:38px;padding:0 22px;font-size:12px;">
+                            🚀 Appliquer (<span id="autotag-confirm-count">0</span>) sur Supabase
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modale Historique Réel des Ventes (Bypass Pro Supabase TD-04) -->
+        <div id="mkt-history-modal" class="aether-modal-overlay" style="display: none;">
+            <div class="aether-modal-card mkt-modal-card">
+                <div class="modal-card-header">
+                    <div>
+                        <div class="mch-title" style="display:flex;align-items:center;gap:8px;">
+                            <span>📜 Historique des Ventes Réelles</span>
+                            <span id="mkt-hist-card-rarity" class="nc-rarity-badge">SR</span>
+                            <span id="mkt-hist-card-title" class="mmt-card-name" style="font-size:15px;color:#f8fafc;">Nom de la Carte</span>
+                        </div>
+                        <div class="modal-desc" style="margin-top:4px;">
+                            Interrogation directe PostgREST des dernières adjudications sans abonnement Pro (Bypass TD-04).
+                        </div>
+                    </div>
+                    <button class="btn-close-modal" id="btn-mkt-history-close">✕</button>
+                </div>
+                <div class="modal-card-body">
+                    <div class="autotag-diff-table-wrap">
+                        <table class="autotag-diff-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Prix Adjugé</th>
+                                    <th>Vendeur</th>
+                                    <th>Acheteur / Gagnant</th>
+                                    <th>Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mkt-history-tbody">
+                                <!-- Rempli dynamiquement -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modale Enchère Directe (Sniper Desk) -->
+        <div id="mkt-bid-modal" class="aether-modal-overlay" style="display: none;">
+            <div class="aether-modal-card" style="max-width: 440px;">
+                <div class="modal-card-header">
+                    <div class="mch-title">⚡ Placer une Enchère</div>
+                    <button class="btn-close-modal" id="btn-mkt-bid-close">✕</button>
+                </div>
+                <div class="modal-card-body">
+                    <div class="mkt-modal-target-header" style="margin-bottom: 16px;background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;border:1px solid rgba(168,85,247,0.2);">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                            <span id="mkt-bid-card-rarity" class="nc-rarity-badge">UR</span>
+                            <strong id="mkt-bid-card-title" style="color:#f8fafc;font-size:15px;">Carte</strong>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;">
+                            <span>Offre actuelle : <strong id="mkt-bid-current-val" style="color:#fbbf24;">0</strong> WB</span>
+                            <span>Mise minimale : <strong id="mkt-bid-min-val" style="color:#a855f7;">1</strong> WB</span>
+                        </div>
+                    </div>
+
+                    <div class="mkt-bid-quick-group" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;">
+                        <button type="button" class="col-action-btn mkt-quick-bid-btn" data-add="1">+1 WB</button>
+                        <button type="button" class="col-action-btn mkt-quick-bid-btn" data-add="5">+5 WB</button>
+                        <button type="button" class="col-action-btn mkt-quick-bid-btn" data-add="10">+10 WB</button>
+                        <button type="button" class="col-action-btn mkt-quick-bid-btn" data-add="25">+25 WB</button>
+                    </div>
+
+                    <div style="margin-bottom:14px;">
+                        <label for="mkt-bid-amount-input" style="display:block;font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;">Montant de votre mise (WB) :</label>
+                        <input type="number" id="mkt-bid-amount-input" class="modal-input" min="1" step="1" style="font-size:16px;font-weight:800;color:#f8fafc;font-family:'JetBrains Mono',monospace;">
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;padding:10px 14px;background:rgba(0,0,0,0.3);border-radius:8px;font-size:12px;margin-bottom:16px;">
+                        <span style="color:#94a3b8;">Solde après offre :</span>
+                        <strong id="mkt-bid-balance-after" style="color:#38bdf8;">0 WB</strong>
+                    </div>
+
+                    <div style="display:flex;justify-content:flex-end;gap:10px;">
+                        <button type="button" id="btn-mkt-bid-cancel" class="col-action-btn">Annuler</button>
+                        <button type="button" id="btn-mkt-bid-confirm" class="btn-neon-massive" style="height:38px;padding:0 22px;font-size:12px;">🚀 Confirmer la mise</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modale Ventes Automatiques -70% / 3h (TD-03) -->
+        <div id="mkt-autosell-modal" class="aether-modal-overlay" style="display: none;">
+            <div class="aether-modal-card autotag-modal-card">
+                <div class="modal-card-header">
+                    <div>
+                        <div class="mch-title" style="display:flex;align-items:center;gap:8px;">
+                            <span>💰 Déstockage Express (-70% / 3h)</span>
+                            <span id="mkt-autosell-count-badge" class="col-sel-badge">0 carte(s)</span>
+                        </div>
+                        <div class="modal-desc" style="margin-top:4px;">
+                            Détection sélective des cartes taguées '💰 À Vendre' pour vente éclair à 30% de la cote moyenne.
+                        </div>
+                    </div>
+                    <button class="btn-close-modal" id="btn-mkt-autosell-close">✕</button>
+                </div>
+                <div class="modal-card-body">
+                    <div class="autotag-diff-table-wrap">
+                        <table class="autotag-diff-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:40px;text-align:center;"><input type="checkbox" id="mkt-autosell-select-all" checked></th>
+                                    <th>Carte</th>
+                                    <th>Rareté</th>
+                                    <th>Compte</th>
+                                    <th>Cote Moyenne</th>
+                                    <th>Prix Bradé (-70%)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mkt-autosell-tbody">
+                                <!-- Rempli dynamiquement -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="mkt-autosell-progress-wrap" style="display:none;margin-top:14px;">
+                        <div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-bottom:4px;">
+                            <span id="mkt-autosell-progress-text">Mise en vente séquentielle (Jitter 1 200ms)...</span>
+                            <span id="mkt-autosell-progress-pct">0%</span>
+                        </div>
+                        <div class="autotag-progress-track">
+                            <div id="mkt-autosell-progress-bar" class="autotag-progress-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="autotag-modal-footer" style="margin-top:16px;">
+                        <span id="mkt-autosell-total-summary" class="col-sel-badge" style="font-size:12px;">0 carte(s) • Total estimé : 0 WB</span>
+                        <div style="display:flex;gap:10px;margin-left:auto;">
+                            <button type="button" id="btn-mkt-autosell-cancel" class="col-action-btn">Fermer</button>
+                            <button type="button" id="btn-mkt-autosell-launch" class="btn-neon-massive" style="height:38px;padding:0 22px;font-size:12px;">🚀 Déstocker les cartes</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="legacy-compat-hidden" aria-hidden="true" style="display:none !important;">
+            <aside id="sidebar"></aside>
+            <div id="accounts-list"></div>
+            <div id="wt-packs-bar"></div>
+            <div id="topbar-mode-badge"></div>
+            <div id="topbar-url-display"></div>
+            <button id="btn-open-cmd"></button>
+            <div id="cmd-palette-overlay" style="display:none;"><input id="cmd-input"><div id="cmd-results-list"></div></div>
+            <div id="hub-drawer-overlay" style="display:none;">
+                <button id="btn-close-hub-drawer"></button>
+                <button id="btn-drawer-sync-all"></button>
+                <button id="btn-drawer-saved-pulls"></button>
+                <button id="btn-drawer-bulk-active"></button>
+                <button id="btn-drawer-open-ingame-panel"></button>
+                <button id="btn-drawer-tag-preview"></button>
+            </div>
+            <button id="btn-layout-single"></button>
+            <button id="btn-layout-split"></button>
+            <div id="split-selector-box"><select id="select-split-left"></select><select id="select-split-right"></select></div>
+            <select id="select-trade-partner"></select>
+            <button id="btn-trigger-smart-trade"></button>
+            <button id="btn-open-hub-drawer"></button>
+            <button id="btn-devtools-game"></button>
+            <button id="btn-devtools-cockpit"></button>
+            <button id="btn-goto-login"></button>
+            <button id="btn-reload-view"></button>
+            <button id="btn-toggle-ingame-hub"></button>
+            <button id="btn-collapse-sidebar"></button>
+            <div id="game-subtoolbar"></div>
+            <button id="btn-force-turnstile-preval"></button>
+            <span id="cta-turnstile-status-label"></span>
+            <footer id="console-drawer" class="collapsed">
+                <div id="console-header-bar"><span id="console-last-event-preview"></span><span id="console-count-badge"></span></div>
+                <div id="console-filters-bar">
+                    <button class="filter-chip active" data-log-filter="ALL">ALL</button>
+                    <button id="btn-clear-logs"></button>
+                </div>
+                <div id="console-logs-list"></div>
+                <button id="btn-collapse-console"></button>
+                <button id="btn-toggle-console"></button>
+            </footer>
+            <button id="btn-reset-theme"></button>
+            <button id="btn-save-custom-theme"></button>
+            <input id="cp-bg-deep"><input id="cp-bg-panel"><input id="cp-accent-main"><input id="cp-accent-sec">
+            <textarea id="custom-css-textarea"></textarea>
+            <span id="active-theme-label"></span>
+            <button id="btn-open-themes-settings"></button>
+            <button id="btn-open-triage-external"></button>
+            <button id="btn-open-add-modal"></button>
+            <section id="pane-autosell" style="display:none;"><div id="autosell-pane-root"></div></section>
+        </div>
+    </div>
+
+    <!-- Script Triage Engine & Algorithmes NLP/Arborescence -->
+    <script src="../triage-studio/triage-engine.js"></script>
+    <!-- Script Renderer Principal -->
+    <script src="renderer.js"></script>
+</body>
+</html>

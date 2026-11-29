@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AETHER — 10 Propositions Typographiques (Lettre H & R Corrigé)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #000000;
+      --card-bg: #07090e;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-orange: #ea580c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      padding-bottom: 120px;
+    }
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .badge-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 18px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 40%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p.lead {
+      color: var(--text-muted);
+      font-size: 16px;
+      max-width: 780px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+    
+    /* Section Fix R */
+    .r-fix-banner {
+      background: linear-gradient(135deg, rgba(234, 88, 12, 0.1), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 48px;
+    }
+    .r-fix-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .r-box {
+      background: #000000;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .r-box img {
+      max-width: 100px;
+      height: auto;
+      margin-bottom: 12px;
+    }
+    .r-box h4 {
+      font-size: 14px;
+      margin-bottom: 6px;
+      color: #ffffff;
+    }
+    .r-box p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Grid 10 Propositions */
+    .props-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+      gap: 32px;
+    }
+    @media (max-width: 680px) {
+      .props-grid { grid-template-columns: 1fr; }
+    }
+    .prop-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: all 0.2s ease;
+    }
+    .prop-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    }
+    .prop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .prop-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .prop-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .prop-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .strip-preview {
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .strip-preview img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .h-zoom-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(0,0,0,0.4);
+      padding: 12px 16px;
+      border-radius: 10px;
+    }
+    .h-zoom-img {
+      width: 60px;
+      height: 60px;
+      background: #000000;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .h-zoom-img img {
+      max-width: 50px;
+      max-height: 50px;
+    }
+    .h-zoom-info {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: auto;
+    }
+    .btn-dl {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-dl:hover {
+      background: var(--accent-cyan);
+      color: #000000;
+    }
+    .btn-dl.primary {
+      background: #ffffff;
+      color: #000000;
+    }
+    .btn-dl.primary:hover {
+      background: var(--accent-cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge-top">🪐 Design System AETHER — Typographie Haute Définition</div>
+      <h1>10 Propositions pour la Lettre H</h1>
+      <p class="lead">Icône Trou Noir 100% inchangée. Traitement raffiné sans spark excessif, correction intégrale du bug de découpe sur le R, et adoucissement harmonieux des angles avec congés arrondis.</p>
+    </header>
+
+    <!-- BANNER FIX R -->
+    <div class="r-fix-banner">
+      <h3 style="font-size: 18px; margin-bottom: 8px; color: #ffffff;">🔧 Correction Définitive du R & Congés Arrondis</h3>
+      <p style="font-size: 13px; color: #cbd5e1; line-height: 1.6;">Le décrochement en escalier / morsure rectangulaire visible sur votre capture est supprimé. La boucle supérieure se raccorde directement à la jambe en un <strong>ruban continu fluide avec congé arrondi intérieur</strong> (Rayon = 8px) et angles adoucis :</p>
+      
+      <div class="r-fix-grid">
+        <div class="r-box" style="border-color: rgba(56, 189, 248, 0.4);">
+          <img src="test_r_smooth_fillet.png" alt="R Ruban Continu">
+          <h4>Option A (Recommandée)</h4>
+          <p>Ruban continu fluide, boucle liée à la jambe, congé arrondi intérieur, 0 contact avec le fût.</p>
+        </div>
+        <div class="r-box">
+          <img src="letter_r_v2_rounded_gap.png" alt="R Encoche Arrondie">
+          <h4>Option B (Encoche Arrondie)</h4>
+          <p>Barre de taille conservée avec encoche nette de 5px aux angles arrondis (capsule pill).</p>
+        </div>
+        <div class="r-box">
+          <img src="letter_r_v3_original.png" alt="R Original">
+          <h4>Option C (Original Plein)</h4>
+          <p>Le R originel du modèle 3D sans ouverture, parfaitement balancé et massif.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10 PROPOSITIONS GRILLE -->
+    <div class="props-grid">
+
+      <!-- PROP 01 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 01 : Pilule Flottante Aérodynamique</div>
+          <span class="prop-num">H01</span>
+        </div>
+        <p class="prop-desc">La barre centrale est détachée des deux piliers verticaux avec des embouts en plein rayon arrondi (capsule flottante en apesanteur). Style ultra-minimaliste et aérien.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H01_floating_pill.png" alt="Wordmark H01">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H01_floating_pill.png" alt="Zoom H01"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Décrochement de 5px de chaque côté, embouts arrondis r=7px, texture métallique continue.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H01_floating_pill.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H01_floating_pill.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+      <!-- PROP 02 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 02 : Double Ligne Parallèle Subtile</div>
+          <span class="prop-num">H02</span>
+        </div>
+        <p class="prop-desc">La barre transversale est divisée en deux fines lames horizontales parallèles de 3.5px avec les coins adoucis et une lueur cyan feutrée dans l'interstice. Look cockpit / cyber-automobile.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H02_twin_rails.png" alt="Wordmark H02">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H02_twin_rails.png" alt="Zoom H02"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Deux rails ultra-fins avec arrondis r=2px, brèche médiane avec reflet bleu nuit.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H02_twin_rails.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H02_twin_rails.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+      <!-- PROP 03 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 03 : Horizon de Singularité (Aperture)</div>
+          <span class="prop-num">H03</span>
+        </div>
+        <p class="prop-desc">Une découpe circulaire nette au centre de la barre évoquant l'horizon des événements du trou noir supérieur, cerclée d'un fin filet de plasma cyan discret.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H03_singularity_horizon.png" alt="Wordmark H03">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H03_singularity_horizon.png" alt="Zoom H03"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Aperture circulaire Ø14px, rappel direct de l'emblème avec contour lumineux cyan.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H03_singularity_horizon.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H03_singularity_horizon.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+      <!-- PROP 04 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 04 : Fente Laser Oblique 45° (Cyber-Slit)</div>
+          <span class="prop-num">H04</span>
+        </div>
+        <p class="prop-desc">Une coupe diagonale ultra-précise de 2.5px traversant la barre avec des arêtes chanfreinées et micro-arrondies. Accent cyan subtil sur le biseau.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H04_cyber_slit.png" alt="Wordmark H04">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H04_cyber_slit.png" alt="Zoom H04"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Fente à 45° avec micro-congés, séparation dynamique sans perte d'assise.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H04_cyber_slit.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H04_cyber_slit.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+      <!-- PROP 05 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 05 : Chevron / Flèche Aérodynamique</div>
+          <span class="prop-num">H05</span>
+        </div>
+        <p class="prop-desc">La traverse prend la forme d'un chevron profilé pointé vers l'avant (<code>&gt;</code>) avec l'apex et les liaisons doucement arrondis pour évoquer la vélocité.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H05_aero_chevron.png" alt="Wordmark H05">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H05_aero_chevron.png" alt="Zoom H05"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Profil aérodynamique en compas, coins adoucis, liaison fluide avec le fût droit.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H05_aero_chevron.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H05_aero_chevron.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+      <!-- PROP 06 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 06 : Micro-Nexus Cristallin (Losange Subtil)</div>
+          <span class="prop-num">H06</span>
+        </div>
+        <p class="prop-desc">Remplacement du grand spark éblouissant par un losange gravé de taille discrète (10px), avec un point focal cyan doux et raffiné au centre.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H06_diamond_nexus.png" alt="Wordmark H06">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H06_diamond_nexus.png" alt="Zoom H06"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Géométrie en losange, pas d'éblouissement, lueur confinée à l'intérieur de la lettre.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H06_diamond_nexus.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H06_diamond_nexus.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+      <!-- PROP 07 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 07 : Arche Gravitationnelle Incurvée</div>
+          <span class="prop-num">H07</span>
+        </div>
+        <p class="prop-desc">La barre centrale s'incurve doucement vers le haut en une arche parabolique aux liaisons arrondies, rappelant la lentille de courbure de l'espace-temps.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H07_gravity_arch.png" alt="Wordmark H07">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H07_gravity_arch.png" alt="Zoom H07"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Flèche parabolique douce, courbes harmonieuses en écho avec le disque cosmique.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H07_gravity_arch.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H07_gravity_arch.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+      <!-- PROP 08 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 08 : Pont Décalé Cybernétique (Offset Step)</div>
+          <span class="prop-num">H08</span>
+        </div>
+        <p class="prop-desc">Le demi-segment gauche est légèrement plus élevé que le demi-segment droit, reliés par un ressaut oblique doux aux congés arrondis.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H08_offset_step.png" alt="Wordmark H08">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H08_offset_step.png" alt="Zoom H08"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Décrochement de 8px avec raccord biseauté, cadence visuelle futuriste.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H08_offset_step.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H08_offset_step.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+      <!-- PROP 09 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 09 : Micro-Orbe Céleste en Apesanteur</div>
+          <span class="prop-num">H09</span>
+        </div>
+        <p class="prop-desc">Une brèche médiane aux embouts en demi-cercle dans laquelle flotte une perle d'énergie céleste cyan luminescente de 6px.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H09_floating_orb.png" alt="Wordmark H09">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H09_floating_orb.png" alt="Zoom H09"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Orbe 3D sphérique cyan flottant, brèche avec coins arrondis r=4px.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H09_floating_orb.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H09_floating_orb.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+      <!-- PROP 10 -->
+      <div class="prop-card">
+        <div class="prop-header">
+          <div class="prop-title">Proposition 10 : Fente Aérodynamique Elliptique</div>
+          <span class="prop-num">H10</span>
+        </div>
+        <p class="prop-desc">Une fente effilée en forme d'ellipse horizontale au cœur de la barre, évoquant une prise d'air de concept-car avec reflets métalliques intérieurs.</p>
+        <div class="strip-preview">
+          <img src="wordmark_H10_lens_capsule.png" alt="Wordmark H10">
+        </div>
+        <div class="h-zoom-row">
+          <div class="h-zoom-img"><img src="H10_lens_capsule.png" alt="Zoom H10"></div>
+          <div class="h-zoom-info"><strong>Détail H :</strong> Lumière profilée 32×6px, bords polis arrondis, discret reflet cyan intérieur.</div>
+        </div>
+        <div class="btn-group">
+          <a href="lockup_H10_lens_capsule.png" download class="btn-dl primary">Télécharger Lockup 1024×1024</a>
+          <a href="wordmark_H10_lens_capsule.png" download class="btn-dl">Wordmark Seul</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>
