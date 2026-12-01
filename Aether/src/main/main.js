@@ -18,11 +18,13 @@ const { AltCascadeManager } = require('../services/alt-cascade');
 const { LanTradeServer } = require('../services/lan-server');
 const { TradeOptimizer } = require('../services/trade-optimizer');
 const { GachaStatsService } = require('../services/gacha-stats');
+const { AutoTaggerService } = require('../services/auto-tagger');
 const { registerIpcHandlers } = require('./ipc-router');
 
 let mainWindow = null;
 let sqliteStore = null;
 let sessionStore = null;
+let lanServer = null;
 
 async function bootstrapNativeApp() {
     // 1. Initialisation du Cache Local SQLite (Fast-Path 0 ms) sous userData/aether.db
@@ -122,12 +124,33 @@ async function bootstrapNativeApp() {
         },
         executeTradeRequest: async (accountCtx, payload) => {
             const accId = Array.from(sessionStore.accounts.values())
-                .find(a => a.partitionName === accountCtx.partition || a.id === accountCtx.id)?.id || 'main';
+                .find(a => a.partitionName === accountCtx.partition || a.id === accountCtx.id || a.authCache?.userId === accountCtx.id)?.id || 'main';
             return await aetherApi.createTrade(accId, payload);
+        },
+        acceptTradeRequest: async (accountCtx, tradeId) => {
+            const accId = Array.from(sessionStore.accounts.values())
+                .find(a => a.partitionName === accountCtx.partition || a.id === accountCtx.id || a.authCache?.userId === accountCtx.id)?.id || 'main';
+            return await aetherApi.respondToTrade(accId, tradeId, 'accept');
+        },
+        refreshMainCards: async () => {
+            const mainCtx = sessionStore.getMainAccount();
+            const mainId = mainCtx?.id || 'main';
+            const rawCards = await supabaseClient.fetchUserInventory(mainId);
+            if (Array.isArray(rawCards)) {
+                sqliteStore.ingestAccountInventory(mainId, rawCards, true);
+                if (mainCtx) {
+                    mainCtx.cardsCache = sqliteStore.getCollection({
+                        accountId: mainId,
+                        includeAlts: false,
+                        mainAccountId: mainId
+                    });
+                }
+            }
+            return mainCtx?.cardsCache || [];
         }
     });
 
-    const lanServer = new LanTradeServer({
+    lanServer = new LanTradeServer({
         port: 4242,
         altCascadeManager: altCascade,
         uiFilePath: path.join(__dirname, '..', 'ui', 'lan-web', 'index.html'),
@@ -146,7 +169,7 @@ async function bootstrapNativeApp() {
         fetchWithHostSession: async (url, options = {}) => {
             const main = sessionStore.getMainAccount();
             if (main && sessionStore.partitionFetch) {
-                return await sessionSessionFetch(sessionStore, main.id, url, options);
+                return await sessionStore.partitionFetch(main.id, url, options);
             }
             return await fetch(url, options);
         }
@@ -154,6 +177,11 @@ async function bootstrapNativeApp() {
 
     const tradeOptimizer = new TradeOptimizer(() => pricesCache);
     const gachaStats = new GachaStatsService();
+    const autoTagger = new AutoTaggerService({
+        configPath: path.join(app.getPath('userData'), 'auto-tagging-config.json'),
+        sqliteStore,
+        pricesCache
+    });
 
     // 5. Création de la Fenêtre Native Unique (Zéro WebContentsView externe)
     mainWindow = new BrowserWindow({
@@ -161,16 +189,29 @@ async function bootstrapNativeApp() {
         height: 920,
         minWidth: 1100,
         minHeight: 720,
-        title: 'Aether',
-        backgroundColor: '#070a12',
-        titleBarStyle: 'hiddenInset',
+        title: 'Aether Studio',
+        backgroundColor: '#09090D',
+        titleBarStyle: 'hidden',
+        titleBarOverlay: {
+            color: '#09090D',
+            symbolColor: '#8E909E',
+            height: 48
+        },
         autoHideMenuBar: true,
         icon: path.join(__dirname, '..', 'ui', 'assets', 'aether-icon.png'),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
             nodeIntegration: false,
-            sandbox: false
+            sandbox: true,
+            webSecurity: true
+        }
+    });
+
+    mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    mainWindow.webContents.on('will-navigate', (event, url) => {
+        if (!String(url || '').startsWith('file://')) {
+            event.preventDefault();
         }
     });
 
@@ -185,7 +226,9 @@ async function bootstrapNativeApp() {
         lanServer,
         tradeOptimizer,
         gachaStats,
-        pricesCache
+        autoTagger,
+        pricesCache,
+        accountsStoragePath: path.join(app.getPath('userData'), 'storage', 'accounts.json')
     });
 
     await mainWindow.loadFile(path.join(__dirname, '..', 'ui', 'app.html'));
@@ -198,13 +241,12 @@ async function bootstrapNativeApp() {
     }
 }
 
-async function sessionSessionFetch(sessionStore, accountId, url, options) {
-    return await sessionStore.partitionFetch(accountId, url, options);
-}
-
 app.whenReady().then(bootstrapNativeApp);
 
 app.on('before-quit', () => {
+    if (lanServer) {
+        lanServer.stop().catch(() => {});
+    }
     if (sessionStore) {
         sessionStore.stopAutoRefreshLoop();
         sessionStore.flushAllCookies().catch(() => {});

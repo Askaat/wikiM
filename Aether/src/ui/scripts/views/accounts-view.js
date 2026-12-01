@@ -30,10 +30,10 @@
             const activeId = Aether.getActiveAccount()?.id;
 
             gridEl.innerHTML = accounts.map(acc => {
-                const name = Aether.escapeHtml(acc.authCache?.username || acc.label || acc.id);
+                const name = Aether.escapeHtml(acc.username || acc.authCache?.username || acc.label || acc.id);
                 const roleLabel = acc.isMain ? 'Principal' : 'Alt';
-                const roleClass = acc.isMain ? 'pill-amber' : 'pill-cyan';
-                const isOnline = Boolean(acc.isAuthenticated);
+                const roleClass = acc.isMain ? 'pill-accent' : 'pill-subtle';
+                const isOnline = Boolean(acc.isAuthenticated ?? acc.authenticated);
                 const packs = Number(acc.stats?.packs_remaining ?? 0);
                 const wb = Number(acc.stats?.wikibidous_balance ?? 0);
                 const cachedCount = cardCountByAcc.get(acc.id) || 0;
@@ -48,30 +48,30 @@
                                     <h4>${name}</h4>
                                     <span class="pill ${roleClass}">${roleLabel}</span>
                                 </div>
-                                <span class="mine-meta">${Aether.escapeHtml(acc.id)} • ${isOnline ? 'Session active' : 'Reconnexion requise'}</span>
+                                <span class="mine-meta">${Aether.escapeHtml(acc.id)} · ${isOnline ? 'Session active' : 'Reconnexion requise'}</span>
                             </div>
                         </div>
 
                         <div class="account-kpis">
                             <div class="acc-kpi">
                                 <span class="label-xs">Packs</span>
-                                <strong>${packs}</strong>
+                                <strong class="num">${packs}</strong>
                             </div>
                             <div class="acc-kpi">
                                 <span class="label-xs">Wikibidous</span>
-                                <strong class="accent-gold">${Aether.formatWb(wb)}</strong>
+                                <strong class="num accent-gold">${Aether.formatWb(wb)}</strong>
                             </div>
                             <div class="acc-kpi">
                                 <span class="label-xs">Cartes SQLite</span>
-                                <strong>${Aether.formatNumber(cachedCount)}</strong>
+                                <strong class="num">${Aether.formatNumber(cachedCount)}</strong>
                             </div>
                         </div>
 
                         <div class="account-card-actions">
-                            <button type="button" class="btn btn-primary btn-sm" data-acc-login="${Aether.escapeHtml(acc.id)}">
+                            <button type="button" class="btn ${isOnline ? 'btn-secondary' : 'btn-primary'} btn-sm" data-acc-login="${Aether.escapeHtml(acc.id)}">
                                 ${isOnline ? 'Rafraîchir Auth' : 'Se connecter'}
                             </button>
-                            <button type="button" class="btn btn-ghost btn-sm" data-acc-activate="${Aether.escapeHtml(acc.id)}" ${isActive ? 'disabled' : ''}>
+                            <button type="button" class="btn btn-secondary btn-sm" data-acc-activate="${Aether.escapeHtml(acc.id)}" ${isActive ? 'disabled' : ''}>
                                 ${isActive ? 'Actif' : 'Activer'}
                             </button>
                             <button type="button" class="btn btn-ghost btn-sm" data-acc-wb="${Aether.escapeHtml(acc.id)}">Solde live</button>

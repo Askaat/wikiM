@@ -3,9 +3,9 @@
 // Fichier : src/services/alt-cascade.js
 // ============================================================================
 
+const { RARITY_ORDER, DEFAULT_RARITY_PRICES, resolveCardPrice } = require('../core/price-utils');
+
 const WIKIMASTERS_API_BASE = 'https://www.wiki-masters.com';
-const RARITY_ORDER = ['L+', 'L', 'UR', 'SR', 'R', 'PC', 'C'];
-const DEFAULT_RARITY_PRICES = { 'L+': 2500, 'L': 800, 'UR': 250, 'SR': 80, 'R': 25, 'PC': 10, 'C': 5 };
 
 class AltCascadeManager {
     /**
@@ -33,6 +33,7 @@ class AltCascadeManager {
 
         this.executeTradeRequest = options.executeTradeRequest || this._defaultExecuteTradeRequest.bind(this);
         this.acceptTradeRequest = options.acceptTradeRequest || null;
+        this.refreshMainCards = options.refreshMainCards || null;
     }
 
     // ========================================================================
@@ -132,25 +133,7 @@ class AltCascadeManager {
     // ========================================================================
 
     getCardMarketValue(card, prices = this.getPrices()) {
-        if (!card) return DEFAULT_RARITY_PRICES.C;
-        if (typeof card.price === 'number' && card.price > 0) return Math.round(card.price);
-
-        const title = String(card.title || card.wikipedia_title || '').trim();
-        const rarity = card.rarity || 'C';
-        const priceObj = prices[card.card_id] ?? prices[title];
-
-        if (typeof priceObj === 'number' && priceObj > 0) {
-            return Math.round(priceObj);
-        }
-        if (priceObj && typeof priceObj === 'object' && priceObj !== 'LOADING' && priceObj !== 'ERROR' && priceObj !== 'EMPTY') {
-            if (typeof priceObj.median === 'number' && priceObj.median > 0) return Math.round(priceObj.median);
-            if (typeof priceObj.average === 'number' && priceObj.average > 0) return Math.round(priceObj.average);
-            if (typeof priceObj[rarity] === 'number' && priceObj[rarity] > 0) return Math.round(priceObj[rarity]);
-            if (priceObj[rarity] && typeof priceObj[rarity].average === 'number' && priceObj[rarity].average > 0) {
-                return Math.round(priceObj[rarity].average);
-            }
-        }
-        return DEFAULT_RARITY_PRICES[rarity] || 5;
+        return resolveCardPrice(card, prices, { fallbackToDefault: true });
     }
 
     /**
@@ -434,6 +417,36 @@ class AltCascadeManager {
         }
 
         // ÉTAPE 2 : Échange officiel Hôte Principal -> Collègue
+        const step2Payload = {
+            ...sequencePlan.step2OfficialTrade.payload,
+            items: (sequencePlan.step2OfficialTrade.payload?.items || []).map(it => ({ ...it }))
+        };
+
+        const needsRemap = step2Payload.items.some(it => it._requiresUpdatedUserCardIdFromAlt);
+        if (needsRemap && sequencePlan.requiresAltCascade && typeof this.refreshMainCards === 'function') {
+            const freshMainCards = await this.refreshMainCards();
+            const usedUcids = new Set(
+                step2Payload.items
+                    .filter(it => !it._requiresUpdatedUserCardIdFromAlt)
+                    .map(it => String(it.user_card_id || ''))
+                    .filter(Boolean)
+            );
+            for (const item of step2Payload.items) {
+                if (!item._requiresUpdatedUserCardIdFromAlt) continue;
+                const match = (freshMainCards || []).find(c =>
+                    String(c.card_id || '') === String(item.card_id || '') &&
+                    !usedUcids.has(String(c.user_card_id || c.id || ''))
+                );
+                if (match) {
+                    const nextUcid = match.user_card_id || match.id;
+                    item.user_card_id = nextUcid;
+                    usedUcids.add(String(nextUcid));
+                }
+            }
+        }
+
+        step2Payload.items = step2Payload.items.map(({ _requiresUpdatedUserCardIdFromAlt, ...clean }) => clean);
+
         onProgress({
             phase: 'STEP_2_OFFICIAL_TRADE',
             current: 1,
@@ -443,7 +456,7 @@ class AltCascadeManager {
 
         const finalTradeRes = await this.executeTradeRequest(
             sequencePlan.step2OfficialTrade.fromMainAccount,
-            sequencePlan.step2OfficialTrade.payload
+            step2Payload
         );
 
         executionLog.push({

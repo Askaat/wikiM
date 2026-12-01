@@ -7,16 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
-
-const DEFAULT_RARITY_PRICES = {
-    'L+': 2500,
-    'L': 800,
-    'UR': 250,
-    'SR': 80,
-    'R': 25,
-    'PC': 10,
-    'C': 5
-};
+const { RARITY_ORDER, DEFAULT_RARITY_PRICES, computePriceStatsFromBucket } = require('../core/price-utils');
 
 class SqliteOfflineStore {
     /**
@@ -31,7 +22,8 @@ class SqliteOfflineStore {
 
         // Index mémoire miroir (Fallback & 0ms Hash Lookups)
         this._accounts = new Map();        // accountId -> accountRow
-        this._prices = new Map();          // cardId -> priceRow
+        this._prices = new Map();          // cardId -> priceRow (legacy)
+        this._pricesByRarity = new Map();  // `${cardId}::${rarity}` -> priceRow
         this._inventory = new Map();       // userCardId -> cardRow
         this._indexByCardId = new Map();   // cardId -> Set<userCardId>
         this._indexByAccount = new Map();  // accountId -> Set<userCardId>
@@ -82,6 +74,7 @@ class SqliteOfflineStore {
         this.sqliteDb.exec(`
             PRAGMA journal_mode = WAL;
             PRAGMA synchronous = NORMAL;
+            PRAGMA busy_timeout = 5000;
             PRAGMA temp_store = MEMORY;
             PRAGMA cache_size = -64000;
             PRAGMA foreign_keys = ON;
@@ -110,6 +103,7 @@ class SqliteOfflineStore {
                 tags TEXT DEFAULT '[]',
                 image_url TEXT DEFAULT '',
                 is_favorite INTEGER DEFAULT 0,
+                price_source TEXT DEFAULT 'estimated',
                 created_at INTEGER
             );
 
@@ -119,6 +113,23 @@ class SqliteOfflineStore {
                 median_price INTEGER DEFAULT 5,
                 updated_at INTEGER
             );
+
+            CREATE TABLE IF NOT EXISTS market_prices_by_rarity (
+                card_id TEXT NOT NULL,
+                rarity TEXT NOT NULL,
+                title TEXT DEFAULT '',
+                avg_price INTEGER DEFAULT 0,
+                min_price INTEGER DEFAULT 0,
+                max_price INTEGER DEFAULT 0,
+                last_sale_price INTEGER DEFAULT 0,
+                volume_30d INTEGER DEFAULT 0,
+                total_volume INTEGER DEFAULT 0,
+                computed_at TEXT DEFAULT '',
+                has_sales INTEGER DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (card_id, rarity)
+            );
+            CREATE INDEX IF NOT EXISTS idx_mpr_card_id ON market_prices_by_rarity(card_id);
 
             -- Index composites pour lookups 0 ms
             CREATE INDEX IF NOT EXISTS idx_inv_acc_card ON user_inventory(account_id, card_id);
@@ -131,6 +142,7 @@ class SqliteOfflineStore {
         // Migrations idempotentes au cas où la table user_inventory existait déjà sans ces colonnes
         try { this.sqliteDb.exec(`ALTER TABLE user_inventory ADD COLUMN summary TEXT DEFAULT '';`); } catch (_) {}
         try { this.sqliteDb.exec(`ALTER TABLE user_inventory ADD COLUMN tags TEXT DEFAULT '[]';`); } catch (_) {}
+        try { this.sqliteDb.exec(`ALTER TABLE user_inventory ADD COLUMN price_source TEXT DEFAULT 'estimated';`); } catch (_) {}
 
         // Migrations idempotentes pour les données de prix enrichis (price-history + sales)
         try { this.sqliteDb.exec(`ALTER TABLE market_prices ADD COLUMN rarity TEXT DEFAULT '';`); } catch (_) {}
@@ -142,6 +154,23 @@ class SqliteOfflineStore {
         try { this.sqliteDb.exec(`ALTER TABLE market_prices ADD COLUMN total_volume INTEGER DEFAULT 0;`); } catch (_) {}
         try { this.sqliteDb.exec(`ALTER TABLE market_prices ADD COLUMN computed_at TEXT DEFAULT '';`); } catch (_) {}
         try { this.sqliteDb.exec(`ALTER TABLE market_prices ADD COLUMN history_json TEXT DEFAULT '{}';`); } catch (_) {}
+
+        // Migration idempotente de l'ancienne table market_prices vers market_prices_by_rarity
+        try {
+            this.sqliteDb.exec(`
+                INSERT OR IGNORE INTO market_prices_by_rarity (
+                    card_id, rarity, title, avg_price, min_price, max_price, last_sale_price,
+                    volume_30d, total_volume, computed_at, has_sales, updated_at
+                )
+                SELECT card_id, UPPER(rarity), COALESCE(title, ''), COALESCE(avg_price, median_price, 0),
+                       COALESCE(min_price, 0), COALESCE(max_price, 0), COALESCE(last_sale_price, 0),
+                       COALESCE(volume_30d, 0), COALESCE(total_volume, 0), COALESCE(computed_at, ''),
+                       CASE WHEN COALESCE(avg_price, median_price, 0) > 0 THEN 1 ELSE 0 END,
+                       COALESCE(updated_at, 0)
+                FROM market_prices
+                WHERE rarity IS NOT NULL AND rarity != '' AND COALESCE(avg_price, median_price, 0) > 0;
+            `);
+        } catch (_) {}
     }
 
     _prepareStatements() {
@@ -160,8 +189,8 @@ class SqliteOfflineStore {
             upsertCard: this.sqliteDb.prepare(`
                 INSERT OR REPLACE INTO user_inventory (
                     id, account_id, card_id, title, rarity, is_shiny,
-                    attack, defense, estimated_wb, category, description, summary, tags, image_url, is_favorite, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    attack, defense, estimated_wb, category, description, summary, tags, image_url, is_favorite, price_source, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `),
             deleteAccountCards: this.sqliteDb.prepare(`
                 DELETE FROM user_inventory WHERE account_id = ?
@@ -189,8 +218,67 @@ class SqliteOfflineStore {
                     history_json = COALESCE(NULLIF(excluded.history_json, '{}'), market_prices.history_json),
                     updated_at = excluded.updated_at
             `),
+            upsertMarketPriceByRarity: this.sqliteDb.prepare(`
+                INSERT INTO market_prices_by_rarity (
+                    card_id, rarity, title, avg_price, min_price, max_price, last_sale_price,
+                    volume_30d, total_volume, computed_at, has_sales, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(card_id, rarity) DO UPDATE SET
+                    title = COALESCE(NULLIF(excluded.title, ''), market_prices_by_rarity.title),
+                    avg_price = excluded.avg_price,
+                    min_price = excluded.min_price,
+                    max_price = excluded.max_price,
+                    last_sale_price = CASE WHEN excluded.last_sale_price > 0 THEN excluded.last_sale_price ELSE market_prices_by_rarity.last_sale_price END,
+                    volume_30d = excluded.volume_30d,
+                    total_volume = excluded.total_volume,
+                    computed_at = COALESCE(NULLIF(excluded.computed_at, ''), market_prices_by_rarity.computed_at),
+                    has_sales = excluded.has_sales,
+                    updated_at = excluded.updated_at
+            `),
             updateInventoryEstimatedWb: this.sqliteDb.prepare(`
-                UPDATE user_inventory SET estimated_wb = ? WHERE card_id = ?
+                UPDATE user_inventory SET estimated_wb = ? WHERE card_id = ? AND price_source != 'market'
+            `),
+            updateInventoryPriceByRarity: this.sqliteDb.prepare(`
+                UPDATE user_inventory SET estimated_wb = ?, price_source = ? WHERE card_id = ? AND rarity = ?
+            `),
+            selectAccounts: this.sqliteDb.prepare('SELECT * FROM accounts ORDER BY id ASC'),
+            selectInvAll: this.sqliteDb.prepare('SELECT * FROM user_inventory ORDER BY estimated_wb DESC, created_at DESC'),
+            selectInvByAccount: this.sqliteDb.prepare('SELECT * FROM user_inventory WHERE account_id = ? ORDER BY estimated_wb DESC, created_at DESC'),
+            selectDuplicatesByAccount: this.sqliteDb.prepare(`
+                SELECT
+                    card_id, title, rarity,
+                    MAX(is_shiny) AS is_shiny,
+                    MAX(estimated_wb) AS estimated_wb,
+                    COUNT(*) AS count,
+                    GROUP_CONCAT(id) AS user_card_ids
+                FROM user_inventory
+                WHERE account_id = ?
+                GROUP BY card_id
+                HAVING COUNT(*) > 1
+                ORDER BY count DESC, estimated_wb DESC
+            `),
+            selectDuplicatesAll: this.sqliteDb.prepare(`
+                SELECT
+                    card_id, title, rarity,
+                    MAX(is_shiny) AS is_shiny,
+                    MAX(estimated_wb) AS estimated_wb,
+                    COUNT(*) AS count,
+                    GROUP_CONCAT(id) AS user_card_ids
+                FROM user_inventory
+                GROUP BY card_id
+                HAVING COUNT(*) > 1
+                ORDER BY count DESC, estimated_wb DESC
+            `),
+            selectCompareAtoB: this.sqliteDb.prepare(`
+                SELECT card_id, title, rarity, MAX(is_shiny) as is_shiny, MAX(estimated_wb) as estimated_wb, COUNT(*) as copies
+                FROM user_inventory
+                WHERE account_id = ?
+                GROUP BY card_id
+                HAVING copies >= ?
+                AND card_id NOT IN (
+                    SELECT DISTINCT card_id FROM user_inventory WHERE account_id = ?
+                )
+                ORDER BY estimated_wb DESC
             `)
         };
     }
@@ -210,6 +298,12 @@ class SqliteOfflineStore {
             const prices = this.sqliteDb.prepare('SELECT * FROM market_prices').all();
             for (const p of prices) {
                 this._prices.set(p.card_id, p);
+            }
+
+            const rarityPrices = this.sqliteDb.prepare('SELECT * FROM market_prices_by_rarity').all();
+            for (const p of rarityPrices) {
+                const key = this._priceKey(p.card_id, p.rarity);
+                this._pricesByRarity.set(key, p);
             }
 
             const cards = this.sqliteDb.prepare('SELECT * FROM user_inventory ORDER BY created_at DESC').all();
@@ -254,12 +348,186 @@ class SqliteOfflineStore {
     }
 
     getAccounts() {
-        if (this.isSqliteNative && this.sqliteDb) {
+        if (this.isSqliteNative && this._stmts.selectAccounts) {
             try {
-                return this.sqliteDb.prepare('SELECT * FROM accounts ORDER BY id ASC').all();
-            } catch (_) {}
+                return this._stmts.selectAccounts.all();
+            } catch (err) {
+                console.warn('[SqliteStore] getAccounts fallback mémoire:', err.message);
+            }
         }
         return Array.from(this._accounts.values());
+    }
+
+    _priceKey(cardId, rarity) {
+        return `${String(cardId || '').trim()}::${String(rarity || '').trim().toUpperCase()}`;
+    }
+
+    getMarketPrice(cardId, rarity) {
+        if (!cardId || !rarity) return null;
+        return this._pricesByRarity.get(this._priceKey(cardId, rarity)) || null;
+    }
+
+    getFreshMarketPrice(cardId, rarity, ttlMs = 12 * 60 * 60 * 1000) {
+        const entry = this.getMarketPrice(cardId, rarity);
+        if (!entry || !entry.updated_at) return null;
+        if ((Date.now() - Number(entry.updated_at)) > ttlMs) return null;
+        return entry;
+    }
+
+    getCardRarityPricesMap(cardId) {
+        const cid = String(cardId || '').trim();
+        const out = {};
+        if (!cid) return out;
+        for (const rarity of RARITY_ORDER) {
+            const entry = this._pricesByRarity.get(this._priceKey(cid, rarity));
+            if (!entry) continue;
+            const hasSales = Boolean(entry.has_sales) && Number(entry.avg_price || 0) > 0;
+            out[rarity] = {
+                avgPrice: hasSales ? Number(entry.avg_price) : 0,
+                minPrice: Number(entry.min_price || 0),
+                maxPrice: Number(entry.max_price || 0),
+                volume30d: Number(entry.volume_30d || 0),
+                totalVolume: Number(entry.total_volume || 0),
+                hasSales,
+                priceSource: hasSales ? 'market' : 'no_sales',
+                updatedAt: Number(entry.updated_at || 0)
+            };
+        }
+        return out;
+    }
+
+    upsertMarketPriceByRarity(cardId, rarity, title, stats = {}) {
+        const cid = String(cardId || '').trim();
+        const r = String(rarity || '').trim().toUpperCase();
+        if (!cid || !r) return null;
+
+        const now = Date.now();
+        const prev = this._pricesByRarity.get(this._priceKey(cid, r)) || {};
+        const avgPrice = Math.max(0, Math.round(Number(stats?.avgPrice ?? stats?.avg_price ?? stats?.median_price ?? 0)));
+        const hasSales = avgPrice > 0 ? 1 : 0;
+        const priceSource = hasSales ? 'market' : 'no_sales';
+
+        const entry = {
+            card_id: cid,
+            rarity: r,
+            title: String(title || prev.title || '').trim(),
+            avg_price: avgPrice,
+            min_price: Math.max(0, Math.round(Number(stats?.minPrice ?? stats?.min_price ?? 0))),
+            max_price: Math.max(0, Math.round(Number(stats?.maxPrice ?? stats?.max_price ?? 0))),
+            last_sale_price: Math.max(0, Math.round(Number(stats?.lastSalePrice ?? stats?.last_sale_price ?? prev.last_sale_price ?? 0))),
+            volume_30d: Math.max(0, Math.round(Number(stats?.volume30d ?? stats?.volume_30d ?? 0))),
+            total_volume: Math.max(0, Math.round(Number(stats?.totalVolume ?? stats?.total_volume ?? 0))),
+            computed_at: String(stats?.computedAt || stats?.computed_at || prev.computed_at || ''),
+            has_sales: hasSales,
+            updated_at: now
+        };
+
+        this._pricesByRarity.set(this._priceKey(cid, r), entry);
+
+        const cardIdsSet = this._indexByCardId.get(cid);
+        if (cardIdsSet) {
+            for (const ucid of cardIdsSet) {
+                const item = this._inventory.get(ucid);
+                if (item && String(item.rarity || '').toUpperCase() === r) {
+                    item.estimated_wb = avgPrice;
+                    item.price_source = priceSource;
+                }
+            }
+        }
+
+        if (this.isSqliteNative && this.sqliteDb) {
+            try {
+                this._stmts.upsertMarketPriceByRarity.run(
+                    cid,
+                    r,
+                    entry.title,
+                    entry.avg_price,
+                    entry.min_price,
+                    entry.max_price,
+                    entry.last_sale_price,
+                    entry.volume_30d,
+                    entry.total_volume,
+                    entry.computed_at,
+                    entry.has_sales,
+                    now
+                );
+                this._stmts.updateInventoryPriceByRarity.run(avgPrice, priceSource, cid, r);
+            } catch (_) {}
+        }
+
+        return entry;
+    }
+
+    upsertCardPriceHistory(cardId, title, historyPayload = {}, requestedRarity = null) {
+        const cid = String(cardId || '').trim();
+        if (!cid) return;
+
+        const statsByRarity = historyPayload?.statsByRarity && typeof historyPayload.statsByRarity === 'object'
+            ? historyPayload.statsByRarity
+            : null;
+        const byRarity = historyPayload?.byRarity && typeof historyPayload.byRarity === 'object'
+            ? historyPayload.byRarity
+            : null;
+
+        const persistedRarities = new Set();
+
+        const runPersist = () => {
+            if (statsByRarity) {
+                for (const [rKey, st] of Object.entries(statsByRarity)) {
+                    const normR = String(rKey || '').trim().toUpperCase();
+                    if (!normR) continue;
+                    this.upsertMarketPriceByRarity(cid, normR, title, {
+                        ...st,
+                        computedAt: historyPayload?.computedAt || ''
+                    });
+                    persistedRarities.add(normR);
+                }
+            } else if (byRarity) {
+                for (const [rKey, bucket] of Object.entries(byRarity)) {
+                    const normR = String(rKey || '').trim().toUpperCase();
+                    if (!normR) continue;
+                    const st = computePriceStatsFromBucket(bucket);
+                    this.upsertMarketPriceByRarity(cid, normR, title, {
+                        ...st,
+                        computedAt: historyPayload?.computedAt || ''
+                    });
+                    persistedRarities.add(normR);
+                }
+            }
+
+            const reqR = requestedRarity ? String(requestedRarity).trim().toUpperCase() : null;
+            if (reqR && !persistedRarities.has(reqR)) {
+                this.upsertMarketPriceByRarity(cid, reqR, title, {
+                    avgPrice: Number(historyPayload?.avgPrice || 0),
+                    minPrice: Number(historyPayload?.minPrice || 0),
+                    maxPrice: Number(historyPayload?.maxPrice || 0),
+                    lastSalePrice: Number(historyPayload?.lastSalePrice || 0),
+                    volume30d: Number(historyPayload?.volume30d || 0),
+                    totalVolume: Number(historyPayload?.totalVolume || 0),
+                    computedAt: historyPayload?.computedAt || ''
+                });
+            }
+        };
+
+        if (this.isSqliteNative && this.sqliteDb) {
+            try {
+                this.sqliteDb.exec('BEGIN IMMEDIATE TRANSACTION;');
+                runPersist();
+                this.sqliteDb.exec('COMMIT;');
+            } catch (_) {
+                try { this.sqliteDb.exec('ROLLBACK;'); } catch (_) {}
+            }
+        } else {
+            runPersist();
+        }
+
+        // Conserve la compatibilité avec l'ancienne table market_prices sans écraser les autres raretés
+        if (Number(historyPayload?.avgPrice || 0) > 0) {
+            this.upsertMarketPrice(cid, title, {
+                ...historyPayload,
+                rarity: requestedRarity || historyPayload?.rarity || ''
+            });
+        }
     }
 
     upsertMarketPrice(cardId, title, priceOrDetails) {
@@ -291,7 +559,7 @@ class SqliteOfflineStore {
             card_id: cid,
             title: String(title || prev.title || '').trim(),
             median_price: price,
-            rarity: isObj ? String(priceOrDetails.rarity || prev.rarity || '') : String(prev.rarity || ''),
+            rarity: isObj ? String(priceOrDetails.rarity || prev.rarity || '').toUpperCase() : String(prev.rarity || '').toUpperCase(),
             avg_price: isObj ? Math.round(Number(priceOrDetails.avgPrice ?? price)) : (prev.avg_price || price),
             min_price: isObj ? Math.round(Number(priceOrDetails.minPrice || prev.min_price || 0)) : (prev.min_price || 0),
             max_price: isObj ? Math.round(Number(priceOrDetails.maxPrice || prev.max_price || 0)) : (prev.max_price || 0),
@@ -304,12 +572,27 @@ class SqliteOfflineStore {
         };
         this._prices.set(cid, entry);
 
-        // Mise à jour en mémoire des cartes correspondantes
-        const cardIdsSet = this._indexByCardId.get(cid);
-        if (cardIdsSet) {
-            for (const ucid of cardIdsSet) {
-                const item = this._inventory.get(ucid);
-                if (item) item.estimated_wb = price;
+        const explicitRarity = isObj && priceOrDetails.rarity
+            ? String(priceOrDetails.rarity).trim().toUpperCase()
+            : '';
+
+        if (explicitRarity) {
+            this.upsertMarketPriceByRarity(cid, explicitRarity, entry.title, {
+                avgPrice: entry.avg_price || price,
+                minPrice: entry.min_price,
+                maxPrice: entry.max_price,
+                lastSalePrice: entry.last_sale_price,
+                volume30d: entry.volume_30d,
+                totalVolume: entry.total_volume,
+                computedAt: entry.computed_at
+            });
+        } else {
+            const cardIdsSet = this._indexByCardId.get(cid);
+            if (cardIdsSet) {
+                for (const ucid of cardIdsSet) {
+                    const item = this._inventory.get(ucid);
+                    if (item && item.price_source !== 'market') item.estimated_wb = price;
+                }
             }
         }
 
@@ -330,7 +613,9 @@ class SqliteOfflineStore {
                     entry.history_json,
                     now
                 );
-                this._stmts.updateInventoryEstimatedWb.run(price, cid);
+                if (!explicitRarity) {
+                    this._stmts.updateInventoryEstimatedWb.run(price, cid);
+                }
             } catch (_) {}
         }
     }
@@ -350,10 +635,11 @@ class SqliteOfflineStore {
                     );
                 }
                 this.sqliteDb.exec('COMMIT;');
-                return;
-            } catch (_) {
+            } catch (err) {
                 try { this.sqliteDb.exec('ROLLBACK;'); } catch (_) {}
+                console.warn('[SqliteStore] Rollback upsertMarketPricesBulk:', err.message);
             }
+            return;
         }
 
         for (const item of pricesList) {
@@ -364,19 +650,6 @@ class SqliteOfflineStore {
                 hasEnriched ? item : (item.median_price || item.price)
             );
         }
-    }
-
-    getMarketPriceDetails(cardId) {
-        if (!cardId) return null;
-        const entry = this._prices.get(String(cardId).trim());
-        if (!entry) return null;
-        let history = {};
-        try {
-            history = entry.history_json ? JSON.parse(entry.history_json) : {};
-        } catch (_) {
-            history = {};
-        }
-        return { ...entry, history };
     }
 
     getPricesMapObject() {
@@ -396,6 +669,16 @@ class SqliteOfflineStore {
                 }
             }
         }
+        out.__byRarity = out.__byRarity || {};
+        for (const [key, entry] of this._pricesByRarity.entries()) {
+            const val = entry.has_sales && Number(entry.avg_price || 0) > 0 ? Number(entry.avg_price) : 0;
+            out[key] = val;
+            out.__byRarity[key] = entry;
+            if (entry.title && val > 0) {
+                out[entry.title] = out[entry.title] || {};
+                out[entry.title][entry.rarity] = val;
+            }
+        }
         return out;
     }
 
@@ -411,40 +694,34 @@ class SqliteOfflineStore {
         if (!accountId || !Array.isArray(cards)) return { ingested: 0 };
         const accId = String(accountId).trim();
         const now = Date.now();
+        const normalizedRows = [];
+        for (const rawCard of cards) {
+            const normalized = this._normalizeIncomingCard(accId, rawCard, now);
+            if (normalized) normalizedRows.push(normalized);
+        }
 
         if (this.isSqliteNative && this.sqliteDb) {
             try {
                 this.sqliteDb.exec('BEGIN IMMEDIATE TRANSACTION;');
                 if (replace) {
-                    this._clearAccountMemoryOnly(accId);
                     this._stmts.deleteAccountCards.run(accId);
                 }
-                let count = 0;
-                for (const rawCard of cards) {
-                    const normalized = this._normalizeIncomingCard(accId, rawCard, now);
-                    if (!normalized) continue;
-                    this._indexCardInMemory(normalized);
+                for (const normalized of normalizedRows) {
                     this._runInsertCardStmt(normalized);
-                    count++;
                 }
                 this.sqliteDb.exec('COMMIT;');
-                return { ingested: count, accountId: accId };
             } catch (err) {
                 try { this.sqliteDb.exec('ROLLBACK;'); } catch (_) {}
-                console.error(`[SqliteStore] Rollback ingestAccountInventory (${accId}):`, err.message);
+                console.warn(`[SqliteStore] Rollback ingestAccountInventory (${accId}):`, err.message);
+                return { ingested: 0, accountId: accId, error: err.message };
             }
         }
 
-        // Fallback mémoire si SQLite non actif
         if (replace) this._clearAccountMemoryOnly(accId);
-        let count = 0;
-        for (const rawCard of cards) {
-            const normalized = this._normalizeIncomingCard(accId, rawCard, now);
-            if (!normalized) continue;
+        for (const normalized of normalizedRows) {
             this._indexCardInMemory(normalized);
-            count++;
         }
-        return { ingested: count, accountId: accId };
+        return { ingested: normalizedRows.length, accountId: accId };
     }
 
     /**
@@ -460,41 +737,41 @@ class SqliteOfflineStore {
      */
     removeCardsByIds(userCardIds = []) {
         if (!Array.isArray(userCardIds) || userCardIds.length === 0) return { removed: 0 };
+        const cleanIds = userCardIds.map(id => String(id || '').trim()).filter(Boolean);
+        if (cleanIds.length === 0) return { removed: 0 };
 
         if (this.isSqliteNative && this.sqliteDb) {
             try {
                 this.sqliteDb.exec('BEGIN IMMEDIATE TRANSACTION;');
-                for (const id of userCardIds) {
-                    const ucid = String(id).trim();
-                    this._removeCardFromMemoryOnly(ucid);
+                for (const ucid of cleanIds) {
                     this._stmts.deleteCardById.run(ucid);
                 }
                 this.sqliteDb.exec('COMMIT;');
-                return { removed: userCardIds.length };
-            } catch (_) {
+            } catch (err) {
                 try { this.sqliteDb.exec('ROLLBACK;'); } catch (_) {}
+                console.warn('[SqliteStore] Rollback removeCardsByIds:', err.message);
+                return { removed: 0, error: err.message };
             }
         }
 
-        for (const id of userCardIds) {
-            this._removeCardFromMemoryOnly(String(id).trim());
+        for (const ucid of cleanIds) {
+            this._removeCardFromMemoryOnly(ucid);
         }
-        return { removed: userCardIds.length };
-    }
-
-    clearAccount(accountId) {
-        const accId = String(accountId).trim();
-        this._clearAccountMemoryOnly(accId);
-        if (this.isSqliteNative && this._stmts.deleteAccountCards) {
-            try {
-                this._stmts.deleteAccountCards.run(accId);
-            } catch (_) {}
-        }
+        return { removed: cleanIds.length };
     }
 
     // ========================================================================
     // 4. REQUÊTES HAUTE PERFORMANCE (COLLECTION, DOUBLONS, SEARCH, STATS)
     // ========================================================================
+
+    getAccountCardCounts() {
+        const counts = new Map();
+        for (const item of this._inventory.values()) {
+            const key = `${item.account_id}::${item.card_id}`;
+            counts.set(key, (counts.get(key) || 0) + 1);
+        }
+        return counts;
+    }
 
     /**
      * Récupère la collection complète (tous comptes ou filtrée par accountId) en 0 ms.
@@ -502,25 +779,21 @@ class SqliteOfflineStore {
     getCollection({ accountId = null, includeAlts = true, mainAccountId = 'main' } = {}) {
         const accountsMap = this._accounts;
 
-        if (this.isSqliteNative && this.sqliteDb) {
+        if (this.isSqliteNative && this._stmts.selectInvAll) {
             try {
                 let rows = [];
                 if (accountId && accountId !== 'ALL') {
-                    rows = this.sqliteDb
-                        .prepare('SELECT * FROM user_inventory WHERE account_id = ? ORDER BY estimated_wb DESC, created_at DESC')
-                        .all(String(accountId));
+                    rows = this._stmts.selectInvByAccount.all(String(accountId));
                 } else if (!includeAlts && mainAccountId) {
-                    rows = this.sqliteDb
-                        .prepare('SELECT * FROM user_inventory WHERE account_id = ? ORDER BY estimated_wb DESC, created_at DESC')
-                        .all(String(mainAccountId));
+                    rows = this._stmts.selectInvByAccount.all(String(mainAccountId));
                 } else {
-                    rows = this.sqliteDb
-                        .prepare('SELECT * FROM user_inventory ORDER BY estimated_wb DESC, created_at DESC')
-                        .all();
+                    rows = this._stmts.selectInvAll.all();
                 }
 
                 return rows.map(r => this._enrichCardForRenderer(r, accountsMap, mainAccountId));
-            } catch (_) {}
+            } catch (err) {
+                console.warn('[SqliteStore] getCollection fallback mémoire:', err.message);
+            }
         }
 
         // Fallback mémoire
@@ -539,45 +812,15 @@ class SqliteOfflineStore {
      * ainsi que la liste exacte des exemplaires surnuméraires recyclables/échangeables.
      */
     getDuplicates({ accountId = null } = {}) {
-        if (this.isSqliteNative && this.sqliteDb) {
+        if (this.isSqliteNative && this._stmts.selectDuplicatesAll) {
             try {
-                if (accountId && accountId !== 'ALL') {
-                    const groups = this.sqliteDb.prepare(`
-                        SELECT
-                            card_id,
-                            title,
-                            rarity,
-                            MAX(is_shiny) AS is_shiny,
-                            MAX(estimated_wb) AS estimated_wb,
-                            COUNT(*) AS count,
-                            GROUP_CONCAT(id) AS user_card_ids
-                        FROM user_inventory
-                        WHERE account_id = ?
-                        GROUP BY card_id
-                        HAVING COUNT(*) > 1
-                        ORDER BY count DESC, estimated_wb DESC
-                    `).all(String(accountId));
-
-                    return this._expandDuplicateGroups(groups);
-                } else {
-                    const groups = this.sqliteDb.prepare(`
-                        SELECT
-                            card_id,
-                            title,
-                            rarity,
-                            MAX(is_shiny) AS is_shiny,
-                            MAX(estimated_wb) AS estimated_wb,
-                            COUNT(*) AS count,
-                            GROUP_CONCAT(id) AS user_card_ids
-                        FROM user_inventory
-                        GROUP BY card_id
-                        HAVING COUNT(*) > 1
-                        ORDER BY count DESC, estimated_wb DESC
-                    `).all();
-
-                    return this._expandDuplicateGroups(groups);
-                }
-            } catch (_) {}
+                const groups = (accountId && accountId !== 'ALL')
+                    ? this._stmts.selectDuplicatesByAccount.all(String(accountId))
+                    : this._stmts.selectDuplicatesAll.all();
+                return this._expandDuplicateGroups(groups);
+            } catch (err) {
+                console.warn('[SqliteStore] getDuplicates fallback mémoire:', err.message);
+            }
         }
 
         // Fallback mémoire
@@ -833,22 +1076,10 @@ class SqliteOfflineStore {
         const accB = String(accountIdB).trim();
         const minDuplicates = options.minDuplicates ?? 2;
 
-        if (this.isSqliteNative && this.sqliteDb) {
+        if (this.isSqliteNative && this._stmts.selectCompareAtoB) {
             try {
-                const queryAtoB = `
-                    SELECT card_id, title, rarity, MAX(is_shiny) as is_shiny, MAX(estimated_wb) as estimated_wb, COUNT(*) as copies
-                    FROM user_inventory
-                    WHERE account_id = ?
-                    GROUP BY card_id
-                    HAVING copies >= ?
-                    AND card_id NOT IN (
-                        SELECT DISTINCT card_id FROM user_inventory WHERE account_id = ?
-                    )
-                    ORDER BY estimated_wb DESC;
-                `;
-                const stmt = this.sqliteDb.prepare(queryAtoB);
-                const rowsAtoB = stmt.all(accA, minDuplicates, accB);
-                const rowsBtoA = stmt.all(accB, minDuplicates, accA);
+                const rowsAtoB = this._stmts.selectCompareAtoB.all(accA, minDuplicates, accB);
+                const rowsBtoA = this._stmts.selectCompareAtoB.all(accB, minDuplicates, accA);
 
                 return {
                     success: true,
@@ -859,7 +1090,9 @@ class SqliteOfflineStore {
                     countAtoB: rowsAtoB.length,
                     countBtoA: rowsBtoA.length
                 };
-            } catch (_) {}
+            } catch (err) {
+                console.warn('[SqliteStore] compareInventoriesFastPath erreur:', err.message);
+            }
         }
 
         return {
@@ -876,6 +1109,23 @@ class SqliteOfflineStore {
     // ========================================================================
     // 5. HELPERS INTERNES D'INDEXATION & DE NORMALISATION
     // ========================================================================
+
+    _resolveStoredPrice(cardId, rarity, fallbackPriceSource = 'estimated', fallbackEstimatedWb = 0) {
+        const cachedByRarity = this.getMarketPrice(cardId, rarity);
+        if (cachedByRarity) {
+            if (cachedByRarity.has_sales && Number(cachedByRarity.avg_price || 0) > 0) {
+                return { estimatedWb: Math.round(Number(cachedByRarity.avg_price)), priceSource: 'market' };
+            }
+            return { estimatedWb: 0, priceSource: 'no_sales' };
+        }
+        if (fallbackPriceSource === 'market' && Number(fallbackEstimatedWb || 0) > 0) {
+            return { estimatedWb: Math.round(Number(fallbackEstimatedWb)), priceSource: 'market' };
+        }
+        if (fallbackPriceSource === 'no_sales') {
+            return { estimatedWb: 0, priceSource: 'no_sales' };
+        }
+        return { estimatedWb: 0, priceSource: 'estimated' };
+    }
 
     _normalizeIncomingCard(accountId, c, defaultNow) {
         if (!c) return null;
@@ -903,13 +1153,11 @@ class SqliteOfflineStore {
             tagsJson = c.tags;
         }
 
-        const cachedPrice = this._prices.get(cardId)?.median_price;
-        const estimatedWb = Number(
-            c.estimated_wb || c.price || cachedPrice || DEFAULT_RARITY_PRICES[rarity] || 5
-        );
+        const { estimatedWb, priceSource } = this._resolveStoredPrice(cardId, rarity, c.price_source, c.estimated_wb);
 
-        const createdAt = c.created_at
-            ? (typeof c.created_at === 'number' ? c.created_at : new Date(c.created_at).getTime() || defaultNow)
+        const rawTs = c.obtained_at || c.created_at;
+        const createdAt = rawTs
+            ? (typeof rawTs === 'number' ? rawTs : new Date(rawTs).getTime() || defaultNow)
             : defaultNow;
 
         return {
@@ -921,7 +1169,8 @@ class SqliteOfflineStore {
             is_shiny: isShiny,
             attack,
             defense,
-            estimated_wb: Math.round(estimatedWb),
+            estimated_wb: estimatedWb,
+            price_source: priceSource,
             category,
             description,
             summary,
@@ -950,6 +1199,7 @@ class SqliteOfflineStore {
             row.tags || '[]',
             row.image_url,
             row.is_favorite,
+            row.price_source || 'estimated',
             row.created_at
         );
     }
@@ -999,6 +1249,8 @@ class SqliteOfflineStore {
             parsedTags = [];
         }
 
+        const { estimatedWb, priceSource } = this._resolveStoredPrice(row.card_id, row.rarity, row.price_source, row.estimated_wb);
+
         return {
             id: row.id,
             account_id: row.account_id,
@@ -1008,7 +1260,8 @@ class SqliteOfflineStore {
             is_shiny: Number(row.is_shiny) === 1 ? 1 : 0,
             attack: Number(row.attack || 0),
             defense: Number(row.defense || 0),
-            estimated_wb: Number(row.estimated_wb || 5),
+            estimated_wb: estimatedWb,
+            price_source: priceSource,
             category: row.category || '',
             description: row.description || '',
             summary: row.summary || row.description || '',
@@ -1031,6 +1284,8 @@ class SqliteOfflineStore {
             try { parsedTags = JSON.parse(row.tags); } catch (_) { parsedTags = []; }
         }
 
+        const { estimatedWb: resolvedWb, priceSource } = this._resolveStoredPrice(row.card_id, row.rarity, row.price_source, row.estimated_wb);
+
         return {
             id: row.id,
             user_card_id: row.id,
@@ -1046,8 +1301,10 @@ class SqliteOfflineStore {
             is_favorite: Boolean(row.is_favorite),
             attack: Number(row.attack || 0),
             defense: Number(row.defense || 0),
-            estimated_wb: Number(row.estimated_wb || 5),
-            price: Number(row.estimated_wb || 5),
+            estimated_wb: resolvedWb,
+            market_price: priceSource === 'market' ? resolvedWb : null,
+            price: resolvedWb,
+            price_source: priceSource,
             category: row.category || '',
             description: row.description || '',
             summary: row.summary || row.description || '',

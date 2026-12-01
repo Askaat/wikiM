@@ -5,6 +5,7 @@
 
 const { BrowserWindow } = require('electron');
 const { EventEmitter } = require('events');
+const { computePriceStatsFromBucket } = require('./price-utils');
 
 const WIKIM_BASE_URL = 'https://www.wiki-masters.com';
 
@@ -15,9 +16,15 @@ class AetherApiClient extends EventEmitter {
     constructor(sessionStore) {
         super();
         this.sessionStore = sessionStore;
+        this._turnstileLocks = new Map();
     }
 
-    async _apiRequest(accountId, endpoint, { method = 'GET', body = null, headers = {}, attempt = 0 } = {}) {
+    _sanitizeErrorText(text) {
+        const clean = String(text || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        return clean.slice(0, 240);
+    }
+
+    async _apiRequest(accountId, endpoint, { method = 'GET', body = null, headers = {}, attempt = 0, turnstileAttempt = 0, timeoutMs = 20000 } = {}) {
         const auth = await this.sessionStore.extractAuth(accountId);
         const url = endpoint.startsWith('http') ? endpoint : `${WIKIM_BASE_URL}${endpoint}`;
 
@@ -34,7 +41,8 @@ class AetherApiClient extends EventEmitter {
         const res = await this.sessionStore.partitionFetch(accountId, url, {
             method,
             headers: reqHeaders,
-            body: body ? JSON.stringify(body) : undefined
+            body: body ? JSON.stringify(body) : undefined,
+            signal: AbortSignal.timeout(timeoutMs)
         });
 
         let payload = null;
@@ -51,12 +59,22 @@ class AetherApiClient extends EventEmitter {
             payload?.code === 'human_verification_required' ||
             ((res.status === 403 || res.status === 429) && text.includes('human'))
         ) {
+            if (turnstileAttempt >= 2) {
+                throw new Error('Vérification anti-bot Turnstile requise de manière répétée.');
+            }
             console.warn(`[Aether-API] Défi Turnstile requis sur ${endpoint} pour ${accountId}`);
             this.emit('turnstile-required', { accountId, endpoint });
             const solved = await this.solveTurnstileAndVerify(accountId);
             if (solved) {
                 // Rejoue automatiquement la requête initiale après validation humaine
-                return await this._apiRequest(accountId, endpoint, { method, body, headers, attempt: 0 });
+                return await this._apiRequest(accountId, endpoint, {
+                    method,
+                    body,
+                    headers,
+                    attempt: 0,
+                    turnstileAttempt: turnstileAttempt + 1,
+                    timeoutMs
+                });
             }
             throw new Error('Vérification anti-bot Turnstile requise ou annulée.');
         }
@@ -80,7 +98,7 @@ class AetherApiClient extends EventEmitter {
 
             console.warn(`[Aether-API] 429 Rate-limit sur ${endpoint} (Tentative ${attempt + 1}/3). Pause de sécurité de ${totalPause}ms...`);
             await new Promise(r => setTimeout(r, totalPause));
-            return await this._apiRequest(accountId, endpoint, { method, body, headers, attempt: attempt + 1 });
+            return await this._apiRequest(accountId, endpoint, { method, body, headers, attempt: attempt + 1, turnstileAttempt, timeoutMs });
         }
 
         // 3. Détection de token expiré sur l'API Next.js (HTTP 401)
@@ -88,12 +106,13 @@ class AetherApiClient extends EventEmitter {
             console.warn(`[Aether-API] 401 Non autorisé sur ${endpoint}. Tentative de rafraîchissement auth...`);
             const refreshed = await this.sessionStore.refreshAuth(accountId);
             if (refreshed?.token) {
-                return await this._apiRequest(accountId, endpoint, { method, body, headers, attempt: 1 });
+                return await this._apiRequest(accountId, endpoint, { method, body, headers, attempt: 1, turnstileAttempt, timeoutMs });
             }
         }
 
         if (!res.ok) {
-            throw new Error(`Aether API [${method} ${endpoint}] (${res.status}): ${ payload?.error || payload?.message || text }`);
+            const errMsg = this._sanitizeErrorText(payload?.error || payload?.message || text);
+            throw new Error(`Aether API [${method} ${endpoint}] (${res.status}): ${errMsg}`);
         }
 
         return payload;
@@ -107,7 +126,13 @@ class AetherApiClient extends EventEmitter {
         const result = await this._apiRequest(accountId, '/api/packs/open', { method: 'POST' });
         const ctx = this.sessionStore.accounts.get(accountId);
         if (ctx && typeof result.packs_remaining === 'number') {
+            const prevPacks = Number(ctx.stats?.packs_remaining ?? 0);
             ctx.stats.packs_remaining = result.packs_remaining;
+            if (result.packs_last_regen_at) {
+                ctx.stats.packs_last_regen_at = result.packs_last_regen_at;
+            } else if (result.packs_remaining < 10 && (prevPacks >= 10 || !ctx.stats.packs_last_regen_at)) {
+                ctx.stats.packs_last_regen_at = new Date().toISOString();
+            }
         }
         this.emit('pack-opened', { accountId, result });
         return result;
@@ -128,7 +153,11 @@ class AetherApiClient extends EventEmitter {
         const ctx = this.sessionStore.accounts.get(accountId);
         if (!ctx) return false;
 
-        return new Promise((resolve) => {
+        if (this._turnstileLocks.has(accountId)) {
+            return await this._turnstileLocks.get(accountId);
+        }
+
+        const lockPromise = new Promise((resolve) => {
             const solverWin = new BrowserWindow({
                 width: 440,
                 height: 340,
@@ -138,11 +167,23 @@ class AetherApiClient extends EventEmitter {
                 alwaysOnTop: true,
                 webPreferences: {
                     partition: ctx.partitionName,
-                    contextIsolation: true
+                    nodeIntegration: false,
+                    contextIsolation: true,
+                    sandbox: true,
+                    webSecurity: true
                 }
             });
 
+            solverWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
             let resolved = false;
+            const finish = (ok) => {
+                if (resolved) return;
+                resolved = true;
+                clearInterval(checkInterval);
+                if (!solverWin.isDestroyed()) solverWin.close();
+                resolve(ok);
+            };
 
             const injectTurnstile = () => {
                 if (solverWin.isDestroyed()) return;
@@ -182,7 +223,9 @@ class AetherApiClient extends EventEmitter {
 
             solverWin.webContents.on('did-finish-load', injectTurnstile);
 
+            let submitting = false;
             const checkInterval = setInterval(async () => {
+                if (submitting || resolved) return;
                 if (solverWin.isDestroyed()) {
                     clearInterval(checkInterval);
                     return;
@@ -196,23 +239,30 @@ class AetherApiClient extends EventEmitter {
                         })();
                     `);
                     if (token) {
-                        clearInterval(checkInterval);
-                        resolved = true;
-                        await this.submitHumanCheck(accountId, token);
-                        if (!solverWin.isDestroyed()) solverWin.close();
-                        resolve(true);
+                        submitting = true;
+                        try {
+                            await this.submitHumanCheck(accountId, token);
+                            finish(true);
+                        } catch (submitErr) {
+                            console.warn(`[Aether-API] Échec submitHumanCheck (${accountId}):`, submitErr.message);
+                            finish(false);
+                        }
                     }
                 } catch (_) {}
             }, 350);
 
             solverWin.on('closed', () => {
-                clearInterval(checkInterval);
-                if (!resolved) resolve(false);
+                finish(false);
             });
 
             // Charge la racine officielle WikiMasters (évite toute route 404)
             solverWin.loadURL(`${WIKIM_BASE_URL}/`);
+        }).finally(() => {
+            this._turnstileLocks.delete(accountId);
         });
+
+        this._turnstileLocks.set(accountId, lockPromise);
+        return await lockPromise;
     }
 
     // ========================================================================
@@ -339,41 +389,43 @@ class AetherApiClient extends EventEmitter {
             { method: 'GET' }
         );
 
-        const byRarity = data?.by_rarity && typeof data.by_rarity === 'object' ? data.by_rarity : {};
-        const availableRarities = Object.keys(byRarity);
-        const resolvedRarity = (rarity && byRarity[rarity]) ? rarity : (availableRarities[0] || null);
+        const rawByRarity = data?.by_rarity && typeof data.by_rarity === 'object' ? data.by_rarity : {};
+        const normalizedByRarity = {};
+        const statsByRarity = {};
 
-        const bucket = resolvedRarity ? byRarity[resolvedRarity] : null;
-        const weekly = Array.isArray(bucket?.weekly) ? bucket.weekly : [];
-        const monthly = Array.isArray(bucket?.monthly) ? bucket.monthly : [];
+        for (const [key, bucket] of Object.entries(rawByRarity)) {
+            const normKey = String(key || '').trim().toUpperCase();
+            if (!normKey) continue;
+            normalizedByRarity[normKey] = bucket;
+            statsByRarity[normKey] = computePriceStatsFromBucket(bucket);
+        }
 
-        const latestWeekly = weekly.length > 0 ? weekly[weekly.length - 1] : null;
-        const latestMonthly = monthly.length > 0 ? monthly[monthly.length - 1] : null;
-        const recentWeeks = weekly.slice(-4);
+        const availableRarities = Object.keys(normalizedByRarity);
+        const reqRarity = rarity ? String(rarity).trim().toUpperCase() : null;
 
-        const avgPrice = Math.round(Number(latestWeekly?.avg ?? latestMonthly?.avg ?? 0));
-        const validMins = recentWeeks.map(w => Number(w.min || 0)).filter(n => n > 0);
-        const minPrice = validMins.length > 0 ? Math.min(...validMins) : Number(latestMonthly?.min || 0);
-        const maxPrice = recentWeeks.length > 0
-            ? Math.max(...recentWeeks.map(w => Number(w.max || 0)), 0)
-            : Number(latestMonthly?.max || 0);
-        const volume30d = recentWeeks.length > 0
-            ? recentWeeks.reduce((s, w) => s + Number(w.count || 0), 0)
-            : Number(latestMonthly?.count || 0);
-        const totalVolume = monthly.reduce((s, m) => s + Number(m.count || 0), 0);
+        let resolvedRarity = null;
+        let bucketStats = null;
+        if (reqRarity) {
+            resolvedRarity = reqRarity;
+            bucketStats = statsByRarity[reqRarity] || computePriceStatsFromBucket(null);
+        } else {
+            resolvedRarity = availableRarities[0] || null;
+            bucketStats = resolvedRarity ? statsByRarity[resolvedRarity] : computePriceStatsFromBucket(null);
+        }
 
         return {
             cardId,
             rarity: resolvedRarity,
             computedAt: data?.computed_at || null,
-            byRarity,
-            avgPrice,
-            minPrice,
-            maxPrice,
-            volume30d,
-            totalVolume,
-            weekly,
-            monthly,
+            byRarity: normalizedByRarity,
+            statsByRarity,
+            avgPrice: bucketStats.avgPrice,
+            minPrice: bucketStats.minPrice,
+            maxPrice: bucketStats.maxPrice,
+            volume30d: bucketStats.volume30d,
+            totalVolume: bucketStats.totalVolume,
+            weekly: bucketStats.weekly,
+            monthly: bucketStats.monthly,
             raw: data
         };
     }
@@ -451,7 +503,8 @@ class AetherApiClient extends EventEmitter {
             weekly: hist?.weekly || [],
             monthly: hist?.monthly || [],
             recent: recentRes?.recent || [],
-            byRarity: hist?.byRarity || {}
+            byRarity: hist?.byRarity || {},
+            statsByRarity: hist?.statsByRarity || {}
         };
     }
 
@@ -471,17 +524,6 @@ class AetherApiClient extends EventEmitter {
             }
         }
         return await this._apiRequest(accountId, `/api/cards?${params.toString()}`, { method: 'GET' });
-    }
-
-    async getPublicCardById(cardId) {
-        const res = await fetch(`${WIKIM_BASE_URL}/api/cards/${encodeURIComponent(cardId)}`, {
-            method: 'GET',
-            headers: { 'Accept': 'application/json' }
-        });
-        if (!res.ok) {
-            throw new Error(`Public card lookup failed (${res.status})`);
-        }
-        return await res.json();
     }
 
     async getNotifications(accountId) {
@@ -514,4 +556,4 @@ class AetherApiClient extends EventEmitter {
     }
 }
 
-module.exports = { AetherApiClient, WIKIM_BASE_URL };
+module.exports = { AetherApiClient, WIKIM_BASE_URL, computePriceStatsFromBucket };

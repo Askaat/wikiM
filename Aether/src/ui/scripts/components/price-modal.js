@@ -116,8 +116,8 @@
             const val = Math.round(yMin + ySpan * ratio);
             const y = toY(val).toFixed(1);
             return `
-                <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 4" />
-                <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#94a3b8" font-size="10" font-family="system-ui">${val}</text>
+                <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4" />
+                <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#6B6F82" font-size="10" font-family="'JetBrains Mono', monospace">${val}</text>
             `;
         }).join('');
 
@@ -126,17 +126,17 @@
         if (pts.length > 1) {
             const upper = pts.map(p => `${p.x},${p.yMax}`).join(' ');
             const lower = [...pts].reverse().map(p => `${p.x},${p.yMin}`).join(' ');
-            rangePoly = `<polygon points="${upper} ${lower}" fill="rgba(56, 189, 248, 0.14)" />`;
-            avgPath = `<polyline fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p => `${p.x},${p.yAvg}`).join(' ')}" />`;
+            rangePoly = `<polygon points="${upper} ${lower}" fill="rgba(242, 104, 58, 0.16)" />`;
+            avgPath = `<polyline fill="none" stroke="#F2683A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p => `${p.x},${p.yAvg}`).join(' ')}" />`;
         } else {
             const p = pts[0];
-            rangePoly = `<line x1="${p.x}" y1="${p.yMax}" x2="${p.x}" y2="${p.yMin}" stroke="rgba(56, 189, 248, 0.4)" stroke-width="6" stroke-linecap="round" />`;
+            rangePoly = `<line x1="${p.x}" y1="${p.yMax}" x2="${p.x}" y2="${p.yMin}" stroke="rgba(242, 104, 58, 0.42)" stroke-width="6" stroke-linecap="round" />`;
         }
 
         const labelStep = Math.max(1, Math.ceil(pts.length / 6));
         const xLabels = pts.map((p, i) => {
             if (i % labelStep !== 0 && i !== pts.length - 1) return '';
-            return `<text x="${p.x}" y="${H - 8}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="system-ui">${escapeXml(p.label)}</text>`;
+            return `<text x="${p.x}" y="${H - 8}" text-anchor="middle" fill="#6B6F82" font-size="10" font-family="'JetBrains Mono', monospace">${escapeXml(p.label)}</text>`;
         }).join('');
 
         const dots = pts.map(p => {
@@ -144,7 +144,7 @@
             return `
                 <g class="chart-pt-group" data-pt-idx="${p.idx}">
                     <circle cx="${p.x}" cy="${p.yAvg}" r="11" fill="transparent" />
-                    <circle class="chart-dot" cx="${p.x}" cy="${p.yAvg}" r="3.8" fill="#38bdf8" stroke="#070a12" stroke-width="1.5">
+                    <circle class="chart-dot" cx="${p.x}" cy="${p.yAvg}" r="3.8" fill="#F2683A" stroke="#08090D" stroke-width="1.6">
                         <title>${escapeXml(tip)}</title>
                     </circle>
                 </g>
@@ -202,12 +202,12 @@
 
             const byRarity = currentData.byRarity || {};
             const rarityKeys = Object.keys(byRarity);
-            if (!currentRarity || (rarityKeys.length > 0 && !byRarity[currentRarity])) {
-                currentRarity = currentData.rarity || rarityKeys[0] || currentCard?.rarity || null;
+            if (!currentRarity) {
+                currentRarity = currentCard?.rarity || currentData.rarity || rarityKeys[0] || null;
             }
 
             if (els.rarityTabs) {
-                if (rarityKeys.length > 1) {
+                if (rarityKeys.length > 1 || (rarityKeys.length === 1 && currentRarity && !byRarity[currentRarity])) {
                     els.rarityTabs.hidden = false;
                     els.rarityTabs.innerHTML = rarityKeys.map(r => `
                         <button type="button" class="chip ${r === currentRarity ? 'active' : ''}" data-rarity-tab="${Aether.escapeHtml(r)}">
@@ -221,7 +221,10 @@
             }
 
             const bucket = currentRarity && byRarity[currentRarity] ? byRarity[currentRarity] : null;
-            const kpis = computeKpisFromBucket(bucket, currentData);
+            const fallbackForBucket = (!bucket && (!currentCard?.rarity || currentRarity === currentCard.rarity))
+                ? currentData
+                : {};
+            const kpis = computeKpisFromBucket(bucket, fallbackForBucket);
 
             if (els.kpis) {
                 const lastSaleStr = currentData.lastSalePrice > 0 ? Aether.formatWb(currentData.lastSalePrice) : '—';
@@ -231,20 +234,20 @@
                 els.kpis.innerHTML = `
                     <div class="kpi-box">
                         <span class="kpi-label">Prix Moyen</span>
-                        <strong class="kpi-val accent-gold">${kpis.avgPrice > 0 ? Aether.formatWb(kpis.avgPrice) : '—'}</strong>
+                        <strong class="kpi-val num accent-gold">${kpis.avgPrice > 0 ? Aether.formatWb(kpis.avgPrice) : '—'}</strong>
                     </div>
                     <div class="kpi-box">
                         <span class="kpi-label">Fourchette 30j</span>
-                        <strong class="kpi-val">${Aether.escapeHtml(rangeStr)}</strong>
+                        <strong class="kpi-val num">${Aether.escapeHtml(rangeStr)}</strong>
                     </div>
                     <div class="kpi-box">
                         <span class="kpi-label">Dernière Vente</span>
-                        <strong class="kpi-val accent-cyan">${Aether.escapeHtml(lastSaleStr)}</strong>
+                        <strong class="kpi-val num accent-primary">${Aether.escapeHtml(lastSaleStr)}</strong>
                         <span class="kpi-sub">${Aether.escapeHtml(lastSaleTime)}</span>
                     </div>
                     <div class="kpi-box">
                         <span class="kpi-label">Volume (30j / Total)</span>
-                        <strong class="kpi-val">${Aether.formatNumber(kpis.volume30d)} / ${Aether.formatNumber(kpis.totalVolume)}</strong>
+                        <strong class="kpi-val num">${Aether.formatNumber(kpis.volume30d)} / ${Aether.formatNumber(kpis.totalVolume)}</strong>
                     </div>
                 `;
             }
@@ -271,8 +274,8 @@
                 const flashEst = Math.max(1, Math.round(avgRef * 0.3));
                 const canFlashSell = Boolean(currentCard?.user_card_id);
                 els.actions.innerHTML = `
-                    ${canFlashSell ? `<button type="button" class="btn btn-amber" id="btn-modal-flash-sell">Vente Flash -70% (~${Aether.formatWb(flashEst)})</button>` : ''}
                     <button type="button" class="btn btn-ghost" id="btn-modal-copy-title">Copier le titre</button>
+                    ${canFlashSell ? `<button type="button" class="btn btn-primary" id="btn-modal-flash-sell">Vente Flash -70% (~${Aether.formatWb(flashEst)})</button>` : ''}
                 `;
 
                 document.getElementById('btn-modal-copy-title')?.addEventListener('click', () => {
@@ -297,6 +300,7 @@
                     btn.disabled = true;
                     try {
                         await Aether.invoke('market:flash-sell', {
+                            accountId: currentCard.account_id || currentCard.sourceAccountId,
                             userCardId: currentCard.user_card_id,
                             cardId: currentCard.card_id || currentCard.id,
                             rarity: currentRarity || currentCard.rarity,
@@ -346,7 +350,7 @@
             const cardId = cardContext.card_id || cardContext.id;
             const title = cardContext.title || cardContext.wikipedia_title || 'Carte';
             const rarity = String(cardContext.rarity || 'C').toUpperCase();
-            const imageUrl = cardContext.image_url || '';
+            const imageUrl = Aether.sanitizeUrl ? Aether.sanitizeUrl(cardContext.image_url) : '';
 
             currentCard = {
                 ...cardContext,
@@ -411,6 +415,35 @@
                 currentData = data || {};
                 renderSeriesAndKpis();
                 renderRecentSales(currentData.recent || []);
+
+                const statsByRarity = {};
+                if (currentData.statsByRarity && typeof currentData.statsByRarity === 'object') {
+                    for (const [rKey, st] of Object.entries(currentData.statsByRarity)) {
+                        const normR = String(rKey || '').toUpperCase();
+                        const avg = Math.max(0, Math.round(Number(st?.avgPrice ?? 0)));
+                        statsByRarity[normR] = {
+                            avgPrice: avg,
+                            priceSource: avg > 0 ? 'market' : 'no_sales'
+                        };
+                    }
+                } else if (currentData.byRarity && typeof currentData.byRarity === 'object') {
+                    for (const [rKey, b] of Object.entries(currentData.byRarity)) {
+                        const normR = String(rKey || '').toUpperCase();
+                        const computed = computeKpisFromBucket(b, {});
+                        statsByRarity[normR] = {
+                            avgPrice: computed.avgPrice,
+                            priceSource: computed.avgPrice > 0 ? 'market' : 'no_sales'
+                        };
+                    }
+                }
+                const resolvedAvg = Math.max(0, Math.round(Number(currentData.avgPrice || 0)));
+                Aether.notifyPriceUpdated?.({
+                    cardId,
+                    rarity,
+                    avgPrice: resolvedAvg,
+                    priceSource: resolvedAvg > 0 ? 'market' : 'no_sales',
+                    statsByRarity
+                });
             } catch (err) {
                 if (els.kpis) els.kpis.innerHTML = `<div class="error-banner">Erreur prix : ${Aether.escapeHtml(err.message)}</div>`;
                 if (els.chartWrap) els.chartWrap.innerHTML = `<div class="chart-empty">Impossible de charger l'historique.</div>`;

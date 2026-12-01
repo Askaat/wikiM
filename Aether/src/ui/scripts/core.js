@@ -18,12 +18,16 @@
         'C':  { label: 'C',  name: 'Commune',     rank: 1, color: '#94a3b8', bg: 'rgba(148, 163, 184, 0.16)' }
     };
 
+    const PACK_REGEN_MS = 10 * 60 * 1000;
+    const MAX_PACKS_PER_ACCOUNT = 10;
+
     const bridge = (typeof window !== 'undefined' && (window.aetherBridge || window.wikimBridge)) || null;
 
     const state = {
         activeView: 'packs',
         accounts: [],
-        activeAccountId: null,
+        activeAccountId: 'ALL',
+        openingAccountIds: new Set(),
         collection: [],
         collectionStats: null,
         notifications: [],
@@ -32,6 +36,22 @@
     };
 
     const views = {};
+    const priceListeners = new Set();
+
+    function onPriceUpdated(fn) {
+        if (typeof fn !== 'function') return () => {};
+        priceListeners.add(fn);
+        return () => priceListeners.delete(fn);
+    }
+
+    function notifyPriceUpdated(payload) {
+        if (!payload) return;
+        for (const fn of Array.from(priceListeners)) {
+            try {
+                fn(payload);
+            } catch (_) {}
+        }
+    }
 
     async function invoke(channel, payload) {
         if (!bridge || typeof bridge.invoke !== 'function') {
@@ -51,8 +71,16 @@
         return state.accounts.find(a => a.isMain) || state.accounts[0];
     }
 
+    function isAllAccountsMode() {
+        return state.activeAccountId === 'ALL';
+    }
+
+    function isAccountOpening(accountId) {
+        return Boolean(accountId && state.openingAccountIds?.has(accountId));
+    }
+
     function getActiveAccount() {
-        if (state.activeAccountId) {
+        if (state.activeAccountId && state.activeAccountId !== 'ALL') {
             const found = state.accounts.find(a => a.id === state.activeAccountId);
             if (found) return found;
         }
@@ -70,6 +98,26 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeUrl(url) {
+        const raw = String(url ?? '').trim();
+        if (!raw) return '';
+        try {
+            const parsed = new URL(raw);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                return parsed.href;
+            }
+        } catch (_) {}
+        return '';
+    }
+
+    function sanitizeColor(color, fallback = '#F2683A') {
+        const raw = String(color ?? '').trim();
+        if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(raw)) {
+            return raw;
+        }
+        return fallback;
     }
 
     function formatNumber(n) {
@@ -104,8 +152,8 @@
         return isFuture ? `dans ${span}` : `il y a ${span}`;
     }
 
-    function formatCountdown(targetTs) {
-        const diffSec = Math.max(0, Math.floor((targetTs - Date.now()) / 1000));
+    function formatCountdown(targetTs, now = Date.now()) {
+        const diffSec = Math.max(0, Math.floor((targetTs - now) / 1000));
         const m = Math.floor(diffSec / 60);
         const s = diffSec % 60;
         const h = Math.floor(m / 60);
@@ -113,6 +161,35 @@
             return `${String(h).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
         return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function computePackRegen(stats, now = Date.now(), { freezeRegen = false } = {}) {
+        const basePacks = Math.max(0, Number(stats?.packs_remaining ?? 0));
+        if (basePacks >= MAX_PACKS_PER_ACCOUNT) {
+            return { effectivePacks: basePacks, gained: 0, label: 'Complet (10/10)', shouldSync: false };
+        }
+
+        const rawTs = stats?.packs_last_regen_at ? new Date(stats.packs_last_regen_at).getTime() : 0;
+        if (!rawTs || !Number.isFinite(rawTs)) {
+            return { effectivePacks: basePacks, gained: 0, label: '—', shouldSync: false };
+        }
+
+        const elapsed = Math.max(0, now - rawTs);
+        const gained = freezeRegen ? 0 : Math.floor(elapsed / PACK_REGEN_MS);
+        const effectivePacks = Math.min(MAX_PACKS_PER_ACCOUNT, basePacks + gained);
+
+        if (effectivePacks >= MAX_PACKS_PER_ACCOUNT) {
+            return { effectivePacks, gained, label: 'Complet (10/10)', shouldSync: !freezeRegen && gained > 0 };
+        }
+
+        const intoCurrentCycle = elapsed % PACK_REGEN_MS;
+        const remMs = PACK_REGEN_MS - intoCurrentCycle;
+        return {
+            effectivePacks,
+            gained,
+            label: formatCountdown(now + remMs, now),
+            shouldSync: !freezeRegen && gained > 0
+        };
     }
 
     /**
@@ -158,12 +235,17 @@
         });
     }
 
-    let activeConfirmResolve = null;
+    let activeConfirmCleanup = null;
 
     function openConfirm(title, body, confirmLabel = 'Confirmer', danger = false) {
         if (typeof document === 'undefined') return Promise.resolve(false);
         const modal = document.getElementById('confirm-modal');
         if (!modal) return Promise.resolve(true);
+
+        if (activeConfirmCleanup) {
+            activeConfirmCleanup(false);
+            activeConfirmCleanup = null;
+        }
 
         const titleEl = document.getElementById('confirm-modal-title');
         const bodyEl = document.getElementById('confirm-modal-body');
@@ -178,23 +260,18 @@
             okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
         }
 
-        if (activeConfirmResolve) {
-            activeConfirmResolve(false);
-            activeConfirmResolve = null;
-        }
-
         modal.hidden = false;
 
         return new Promise((resolve) => {
-            activeConfirmResolve = resolve;
-
             const cleanup = (answer) => {
                 modal.hidden = true;
                 okBtn?.removeEventListener('click', onOk);
                 cancelBtn?.removeEventListener('click', onCancel);
                 closeBtn?.removeEventListener('click', onCancel);
                 modal.removeEventListener('click', onBackdrop);
-                activeConfirmResolve = null;
+                if (activeConfirmCleanup === cleanup) {
+                    activeConfirmCleanup = null;
+                }
                 resolve(answer);
             };
 
@@ -204,6 +281,7 @@
                 if (e.target === modal) cleanup(false);
             };
 
+            activeConfirmCleanup = cleanup;
             okBtn?.addEventListener('click', onOk);
             cancelBtn?.addEventListener('click', onCancel);
             closeBtn?.addEventListener('click', onCancel);
@@ -222,14 +300,21 @@
     const Aether = {
         RARITIES,
         RARITY_META,
+        PACK_REGEN_MS,
+        MAX_PACKS_PER_ACCOUNT,
         bridge,
         state,
         views,
         invoke,
         getMainAccount,
         getActiveAccount,
+        isAllAccountsMode,
+        isAccountOpening,
+        computePackRegen,
         getRarityRank,
         escapeHtml,
+        sanitizeUrl,
+        sanitizeColor,
         formatNumber,
         formatWb,
         formatRelativeTime,
@@ -237,11 +322,13 @@
         computeMinBid,
         toast,
         openConfirm,
-        debounce
+        debounce,
+        onPriceUpdated,
+        notifyPriceUpdated
     };
 
     global.Aether = Aether;
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { Aether, computeMinBid, formatWb, RARITIES, RARITY_META };
+        module.exports = { Aether, computeMinBid, computePackRegen, formatWb, sanitizeUrl, sanitizeColor, RARITIES, RARITY_META, PACK_REGEN_MS, MAX_PACKS_PER_ACCOUNT };
     }
 })(typeof window !== 'undefined' ? window : globalThis);

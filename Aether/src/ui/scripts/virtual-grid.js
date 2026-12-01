@@ -31,6 +31,8 @@
             this.selectionMode = false;
             this.lastClickedIndex = -1;
             this._rafPending = false;
+            this._renderVersion = 0;
+            this._lastRendered = null;
 
             this._ensureDom(spacerEl, contentEl);
             this._bindEvents();
@@ -87,13 +89,16 @@
                             const item = this.cards[i];
                             if (item) this.selectedIds.add(String(item.user_card_id || item.id));
                         }
-                    } else if (this.selectedIds.has(ucid)) {
-                        this.selectedIds.delete(ucid);
+                        this.lastClickedIndex = idx;
+                        this._renderVersion++;
+                        this.render();
                     } else {
-                        this.selectedIds.add(ucid);
+                        const willSelect = !this.selectedIds.has(ucid);
+                        if (willSelect) this.selectedIds.add(ucid);
+                        else this.selectedIds.delete(ucid);
+                        cardEl.classList.toggle('selected', willSelect);
+                        this.lastClickedIndex = idx;
                     }
-                    this.lastClickedIndex = idx;
-                    this.render();
                     this.onSelectionChange(this.getSelectedCards());
                     return;
                 }
@@ -126,6 +131,7 @@
                 this.viewportEl.scrollTop = 0;
             }
             this.lastClickedIndex = -1;
+            this._renderVersion++;
             this.render();
         }
 
@@ -138,6 +144,7 @@
                 this.selectedIds.clear();
                 this.lastClickedIndex = -1;
             }
+            this._renderVersion++;
             this.render();
             this.onSelectionChange(this.getSelectedCards());
         }
@@ -146,6 +153,7 @@
             for (const id of ids) {
                 if (id) this.selectedIds.add(String(id));
             }
+            this._renderVersion++;
             this.render();
             this.onSelectionChange(this.getSelectedCards());
         }
@@ -154,6 +162,7 @@
             for (const c of this.cards) {
                 this.selectedIds.add(String(c.user_card_id || c.id));
             }
+            this._renderVersion++;
             this.render();
             this.onSelectionChange(this.getSelectedCards());
         }
@@ -161,6 +170,7 @@
         clearSelection() {
             this.selectedIds.clear();
             this.lastClickedIndex = -1;
+            this._renderVersion++;
             this.render();
             this.onSelectionChange([]);
         }
@@ -199,6 +209,7 @@
             this.spacerEl.style.height = `${Math.max(0, totalRows * rowHeight - this.gap)}px`;
 
             if (total === 0) {
+                this._lastRendered = null;
                 this.contentEl.style.transform = 'translateY(0px)';
                 this.contentEl.innerHTML = '';
                 return;
@@ -213,6 +224,17 @@
             const startIndex = startRow * cols;
             const endIndex = Math.min(total, endRow * cols);
 
+            if (
+                this._lastRendered &&
+                this._lastRendered.startIndex === startIndex &&
+                this._lastRendered.endIndex === endIndex &&
+                this._lastRendered.cols === cols &&
+                this._lastRendered.version === this._renderVersion
+            ) {
+                return;
+            }
+            this._lastRendered = { startIndex, endIndex, cols, version: this._renderVersion };
+
             this.contentEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
             this.contentEl.style.transform = `translateY(${startRow * rowHeight}px)`;
 
@@ -225,13 +247,21 @@
                 const title = this._escape(c.title || 'Carte inconnue');
                 const category = this._escape(c.category || 'WikiMasters');
                 const initials = this._escape((c.title || 'WM').slice(0, 2).toUpperCase());
-                const price = this._formatWb(c.estimated_wb ?? c.price ?? 0);
+                const rawPrice = Number(c.market_price ?? c.estimated_wb ?? c.price ?? 0);
+                const isRealPrice = c.price_source === 'market' && rawPrice > 0;
+                const isNoSales = c.price_source === 'no_sales';
+                const priceHtml = isRealPrice
+                    ? `<span class="vgrid-price" title="Prix moyen marché WikiMasters">${this._formatWb(rawPrice)}</span>`
+                    : (isNoSales
+                        ? `<span class="vgrid-price vgrid-price-muted" title="Aucune vente enregistrée sur le marché">—</span>`
+                        : `<span class="vgrid-price vgrid-price-muted" title="Prix marché non chargé">—</span>`);
                 const dupCount = Number(c._dupCount || c.copiesCount || 1);
                 const atk = Number(c.attack || 0);
                 const def = Number(c.defense || 0);
 
-                const imgHtml = c.image_url
-                    ? `<img class="vgrid-img" src="${this._escape(c.image_url)}" alt="${title}" loading="lazy">`
+                const safeImgUrl = global.Aether?.sanitizeUrl ? global.Aether.sanitizeUrl(c.image_url) : '';
+                const imgHtml = safeImgUrl
+                    ? `<img class="vgrid-img" src="${this._escape(safeImgUrl)}" alt="${title}" loading="lazy">`
                     : `<div class="vgrid-img-fallback">${initials}</div>`;
 
                 const shinyHtml = c.is_shiny ? '<span class="badge-shiny" title="Shiny">✦</span>' : '';
@@ -262,7 +292,7 @@
                                 <span class="vgrid-stats">${atk}/${def}</span>
                             </div>
                             <div class="vgrid-footer">
-                                <span class="vgrid-price">${price}</span>
+                                ${priceHtml}
                                 ${dupHtml}
                             </div>
                         </div>

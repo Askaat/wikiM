@@ -7,15 +7,14 @@ const http = require('http');
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { EventEmitter } = require('events');
 
-const SUPABASE_REF = 'cyrxjeppjqsxxjayfrur';
+const { SUPABASE_REF, SUPABASE_ANON_KEY } = require('../core/session-store');
+const { RARITY_ORDER, DEFAULT_RARITY_PRICES, resolveCardPrice } = require('../core/price-utils');
+
 const SUPABASE_HOST = `https://${SUPABASE_REF}.supabase.co`;
 const SUPABASE_REST_URL = `${SUPABASE_HOST}/rest/v1`;
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN5cnhqZXBwanFzeHhqYXlmcnVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4ODAzMzksImV4cCI6MjA4OTQ1NjMzOX0.BZluyXygNxuQGDPxFX1zG5i-cqp10CVK-8GGtuak4Rg';
-
-const RARITY_ORDER = ['L+', 'L', 'UR', 'SR', 'R', 'PC', 'C'];
-const DEFAULT_RARITY_PRICES = { 'L+': 2500, 'L': 800, 'UR': 250, 'SR': 80, 'R': 25, 'PC': 10, 'C': 5 };
 
 class LanTradeServer extends EventEmitter {
     /**
@@ -30,10 +29,11 @@ class LanTradeServer extends EventEmitter {
      */
     constructor(options = {}) {
         super();
-        this.port = options.port || 4242;
+        this.port = options.port ?? 4242;
         this.host = options.host || '0.0.0.0';
         this.server = null;
         this.startedAt = null;
+        this.sessionToken = options.sessionToken || crypto.randomBytes(6).toString('hex');
 
         this.altCascadeManager = options.altCascadeManager || null;
         this.uiFilePath = options.uiFilePath || path.join(__dirname, '..', 'ui', 'lan-web', 'index.html');
@@ -56,9 +56,10 @@ class LanTradeServer extends EventEmitter {
             return [];
         });
 
-        // Stockage mémoire de la session Café & des propositions de trade
-        this.cafeParticipants = new Map(); // usernameLower -> { userId, username, avatar_url, tags, selectedTagId, cards, tradeCards, lastActive }
-        this.tradeProposals = new Map();   // proposalId -> { id, createdAt, status, colleague, offeredCards, requestedCards, balance, cascadePlan }
+        // Stockage mémoire borné de la session Café & des propositions de trade
+        this.cafeParticipants = new Map(); // usernameLower -> { userId, username, avatar_url, tags, selectedTagId, allCards, tradeCards, lastActive }
+        this.tradeProposals = new Map();   // proposalId -> { id, createdAt, status, colleague, calculation, officialTradePayload, cascadeSequence }
+        this._rateLimits = new Map();      // key -> { count, resetAt }
     }
 
     // ========================================================================
@@ -104,8 +105,12 @@ class LanTradeServer extends EventEmitter {
         return candidates.length > 0 ? candidates[0].address : '127.0.0.1';
     }
 
-    getLanUrl() {
+    getBaseLanUrl() {
         return `http://${this.getLocalIpAddress()}:${this.port}`;
+    }
+
+    getLanUrl() {
+        return `${this.getBaseLanUrl()}/?t=${this.sessionToken}`;
     }
 
     /**
@@ -343,7 +348,8 @@ class LanTradeServer extends EventEmitter {
                 'Authorization': `Bearer ${bearer}`,
                 'Content-Profile': 'public',
                 'Accept': 'application/json'
-            }
+            },
+            signal: AbortSignal.timeout(20000)
         });
 
         if (!response.ok) {
@@ -377,10 +383,11 @@ class LanTradeServer extends EventEmitter {
         const colUrl = `https://www.wiki-masters.com/api/profile/${encodeURIComponent(cleanUsername)}/collection?page=0&sort=rarity&stats=1&pending=1`;
 
         const doFetch = async (targetUrl) => {
+            const opts = { method: 'GET', headers, signal: AbortSignal.timeout(20000) };
             if (typeof this.fetchWithHostSession === 'function') {
-                return await this.fetchWithHostSession(targetUrl, { method: 'GET', headers });
+                return await this.fetchWithHostSession(targetUrl, opts);
             }
-            return await fetch(targetUrl, { method: 'GET', headers, credentials: 'include' });
+            return await fetch(targetUrl, { ...opts, credentials: 'include' });
         };
 
         let data = null;
@@ -444,6 +451,11 @@ class LanTradeServer extends EventEmitter {
             avatar_url: data.avatar_url || null
         };
 
+        this._pruneParticipants();
+        if (this.cafeParticipants.size >= 30 && !this.cafeParticipants.has(cleanUsername.toLowerCase())) {
+            const oldestKey = this.cafeParticipants.keys().next().value;
+            if (oldestKey) this.cafeParticipants.delete(oldestKey);
+        }
         this.cafeParticipants.set(cleanUsername.toLowerCase(), {
             userId: friendUserId,
             username: cleanUsername,
@@ -507,7 +519,7 @@ class LanTradeServer extends EventEmitter {
             try {
                 const friendsData = await this.getFriendsList();
                 const friendships = Array.isArray(friendsData?.friendships) ? friendsData.friendships : [];
-                const hostUser = (this.getHostAuth()?.username || '420askaat').toLowerCase();
+                const hostUser = (this.getHostAuth()?.username || '').toLowerCase();
                 const match = friendships.find(f => {
                     if (f.status !== 'accepted') return false;
                     const other = (f.requester?.username || '').toLowerCase() === hostUser ? f.addressee : f.requester;
@@ -619,6 +631,11 @@ class LanTradeServer extends EventEmitter {
             count: normalizedCards.filter(c => filterByTag(c, t)).length
         }));
 
+        this._pruneParticipants();
+        if (this.cafeParticipants.size >= 30 && !this.cafeParticipants.has(profile.username.toLowerCase())) {
+            const oldestKey = this.cafeParticipants.keys().next().value;
+            if (oldestKey) this.cafeParticipants.delete(oldestKey);
+        }
         this.cafeParticipants.set(profile.username.toLowerCase(), {
             userId: friendUserId,
             username: profile.username,
@@ -706,22 +723,7 @@ class LanTradeServer extends EventEmitter {
      * Format supporté : { "Latios": { "C": 5, "UR": 450, "L": 2200 } }
      */
     getCardMarketPrice(card, prices = this.getPrices()) {
-        if (!card) return DEFAULT_RARITY_PRICES.C;
-        if (typeof card.price === 'number' && !Number.isNaN(card.price) && card.price > 0) {
-            return Math.round(card.price);
-        }
-
-        const title = String(card.title || card.wikipedia_title || card.card?.title || card.card?.wikipedia_title || '').trim();
-        const rarity = card.rarity || card.card?.rarity || 'C';
-
-        const entry = prices[title] || prices[card.card_id];
-        if (entry && typeof entry === 'object' && entry !== 'LOADING' && entry !== 'ERROR' && entry !== 'EMPTY') {
-            const val = entry[rarity];
-            if (typeof val === 'number') return Math.round(val);
-            if (val && typeof val.average === 'number') return Math.round(val.average);
-        }
-
-        return DEFAULT_RARITY_PRICES[rarity] || 5;
+        return resolveCardPrice(card, prices, { fallbackToDefault: true });
     }
 
     /**
@@ -798,6 +800,15 @@ class LanTradeServer extends EventEmitter {
      * automatiquement le plan de cascade furtif si certaines cartes de l'hôte sont sur un Alt.
      */
     async createTradeProposal(payload = {}) {
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+            throw new Error('Payload de proposition invalide.');
+        }
+        if (payload.requestedCards !== undefined && !Array.isArray(payload.requestedCards)) {
+            throw new Error('requestedCards doit être un tableau.');
+        }
+        if (payload.offeredCards !== undefined && !Array.isArray(payload.offeredCards)) {
+            throw new Error('offeredCards doit être un tableau.');
+        }
         const colleagueUsername = String(payload.username || payload.colleagueUsername || '').trim();
         const colleagueUserId = payload.recipient_id || payload.colleagueUserId;
         const requestedFromHost = Array.isArray(payload.requestedCards) ? payload.requestedCards : [];
@@ -869,10 +880,25 @@ class LanTradeServer extends EventEmitter {
             cascadeSequence
         };
 
+        while (this.tradeProposals.size >= 50) {
+            const oldestId = this.tradeProposals.keys().next().value;
+            if (!oldestId) break;
+            this.tradeProposals.delete(oldestId);
+        }
         this.tradeProposals.set(proposalId, proposal);
         this.emit('trade-proposal-received', proposal);
 
         return proposal;
+    }
+
+    _pruneParticipants() {
+        const TTL_MS = 4 * 60 * 60 * 1000;
+        const now = Date.now();
+        for (const [k, p] of this.cafeParticipants.entries()) {
+            if (!p?.lastActive || (now - p.lastActive) > TTL_MS) {
+                this.cafeParticipants.delete(k);
+            }
+        }
     }
 
     /**
@@ -981,20 +1007,25 @@ class LanTradeServer extends EventEmitter {
         this.server = http.createServer((req, res) => {
             this._handleHttpRequest(req, res).catch(err => {
                 console.error('[WM-LAN-Server] Erreur interne:', err);
-                this._sendJson(res, 500, { ok: false, error: err.message || 'Erreur interne du serveur LAN' });
+                const code = err?.statusCode || 500;
+                this._sendJson(res, code, { ok: false, error: err.message || 'Erreur interne du serveur LAN' }, req);
             });
         });
 
         await new Promise((resolve, reject) => {
             this.server.once('error', reject);
             this.server.listen(this.port, this.host, () => {
+                const addr = this.server.address();
+                if (addr && typeof addr === 'object' && addr.port) {
+                    this.port = addr.port;
+                }
                 this.startedAt = Date.now();
                 resolve();
             });
         });
 
         const status = await this.getStatus();
-        console.log(`[WM-LAN-Server] Hub Wi-Fi démarré sur ${status.lanUrl}`);
+        console.log(`[WM-LAN-Server] Hub Wi-Fi démarré sur ${this.getBaseLanUrl()}`);
         this.emit('started', status);
         return status;
     }
@@ -1008,6 +1039,7 @@ class LanTradeServer extends EventEmitter {
     }
 
     async getStatus() {
+        this._pruneParticipants();
         const hostAuth = this.getHostAuth();
         const lanUrl = this.getLanUrl();
         const qr = await this.generateQrCode(lanUrl);
@@ -1034,13 +1066,74 @@ class LanTradeServer extends EventEmitter {
         };
     }
 
-    _sendJson(res, statusCode, data) {
+    _getAllowedOrigins() {
+        return new Set([
+            `http://${this.getLocalIpAddress()}:${this.port}`,
+            `http://127.0.0.1:${this.port}`,
+            `http://localhost:${this.port}`
+        ]);
+    }
+
+    _getAllowedCorsOrigin(req) {
+        const origin = req?.headers?.origin;
+        if (!origin) return null;
+        return this._getAllowedOrigins().has(origin) ? origin : false;
+    }
+
+    _securityHeaders(req) {
+        const headers = {
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'DENY',
+            'Referrer-Policy': 'no-referrer'
+        };
+        const allowedOrigin = this._getAllowedCorsOrigin(req);
+        if (allowedOrigin) {
+            headers['Access-Control-Allow-Origin'] = allowedOrigin;
+            headers['Vary'] = 'Origin';
+            headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+            headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Aether-Token';
+        }
+        return headers;
+    }
+
+    _verifyToken(req, parsedUrl) {
+        const headerTok = typeof req.headers['x-aether-token'] === 'string'
+            ? req.headers['x-aether-token'].trim()
+            : '';
+        const queryTok = req.method === 'GET'
+            ? (parsedUrl.searchParams.get('t') || '').trim()
+            : '';
+        const candidate = headerTok || queryTok;
+        if (!candidate) return false;
+
+        const expectedBuf = Buffer.from(this.sessionToken, 'utf8');
+        const actualBuf = Buffer.from(candidate, 'utf8');
+        if (expectedBuf.length !== actualBuf.length) return false;
+        return crypto.timingSafeEqual(expectedBuf, actualBuf);
+    }
+
+    _checkRateLimit(ip, bucket, maxPerMin) {
+        const now = Date.now();
+        if (this._rateLimits.size > 200) {
+            for (const [k, entry] of this._rateLimits.entries()) {
+                if (now >= entry.resetAt) this._rateLimits.delete(k);
+            }
+        }
+        const key = `${ip}:${bucket}`;
+        const existing = this._rateLimits.get(key);
+        if (!existing || now >= existing.resetAt) {
+            this._rateLimits.set(key, { count: 1, resetAt: now + 60000 });
+            return true;
+        }
+        existing.count += 1;
+        return existing.count <= maxPerMin;
+    }
+
+    _sendJson(res, statusCode, data, req = null) {
         const body = JSON.stringify(data);
         res.writeHead(statusCode, {
             'Content-Type': 'application/json; charset=utf-8',
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey'
+            ...this._securityHeaders(req)
         });
         res.end(body);
     }
@@ -1051,16 +1144,26 @@ class LanTradeServer extends EventEmitter {
             req.on('data', chunk => {
                 raw += chunk;
                 if (raw.length > 5 * 1024 * 1024) {
-                    reject(new Error('Payload trop volumineux (> 5MB)'));
+                    const err = new Error('Payload trop volumineux (> 5MB)');
+                    err.statusCode = 413;
+                    reject(err);
                     req.destroy();
                 }
             });
             req.on('end', () => {
                 if (!raw || !raw.trim()) return resolve({});
                 try {
-                    resolve(JSON.parse(raw));
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                        const err = new Error('Le corps JSON doit être un objet.');
+                        err.statusCode = 400;
+                        return reject(err);
+                    }
+                    resolve(parsed);
                 } catch {
-                    reject(new Error('JSON invalide dans le corps de la requête'));
+                    const err = new Error('JSON invalide dans le corps de la requête');
+                    err.statusCode = 400;
+                    reject(err);
                 }
             });
             req.on('error', reject);
@@ -1068,13 +1171,15 @@ class LanTradeServer extends EventEmitter {
     }
 
     async _handleHttpRequest(req, res) {
-        // Gestion du preflight CORS pour les smartphones
+        const corsCheck = this._getAllowedCorsOrigin(req);
+
+        // Gestion du preflight CORS pour les smartphones (uniquement origines locales autorisées)
         if (req.method === 'OPTIONS') {
-            res.writeHead(204, {
-                'Access-Control-Allow-Origin': '*',
-                'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-                'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey'
-            });
+            if (corsCheck === false) {
+                res.writeHead(403, this._securityHeaders(req));
+                return res.end();
+            }
+            res.writeHead(204, this._securityHeaders(req));
             return res.end();
         }
 
@@ -1085,59 +1190,93 @@ class LanTradeServer extends EventEmitter {
         if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html' || pathname === '/lan-web')) {
             if (fs.existsSync(this.uiFilePath)) {
                 const html = fs.readFileSync(this.uiFilePath, 'utf8');
-                res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+                res.writeHead(200, {
+                    'Content-Type': 'text/html; charset=utf-8',
+                    ...this._securityHeaders(req)
+                });
                 return res.end(html);
             }
-            res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...this._securityHeaders(req) });
             return res.end('Fichier src/ui/lan-web/index.html introuvable.');
+        }
+
+        // Protection CORS, Token & Rate-Limit sur toutes les routes /api/lan/*
+        if (pathname.startsWith('/api/lan')) {
+            if (corsCheck === false) {
+                return this._sendJson(res, 403, { ok: false, error: 'Origine CORS non autorisée.' }, req);
+            }
+            if (!this._verifyToken(req, parsedUrl)) {
+                return this._sendJson(res, 401, { ok: false, error: 'Token LAN manquant ou invalide. Scannez le QR Code Aether.' }, req);
+            }
+            const clientIp = String(req.socket?.remoteAddress || 'unknown').replace(/^::ffff:/, '');
+            if (!this._checkRateLimit(clientIp, 'global', 120)) {
+                return this._sendJson(res, 429, { ok: false, error: 'Trop de requêtes LAN. Patientez.' }, req);
+            }
         }
 
         // 2. GET /api/lan/status
         if (req.method === 'GET' && pathname === '/api/lan/status') {
             const status = await this.getStatus();
-            return this._sendJson(res, 200, status);
+            return this._sendJson(res, 200, status, req);
         }
 
         // 3. POST /api/lan/profile/:username
         const profileMatch = pathname.match(/^\/api\/lan\/profile\/([^/]+)$/);
         if (req.method === 'POST' && profileMatch) {
-            const username = decodeURIComponent(profileMatch[1]);
+            const clientIp = String(req.socket?.remoteAddress || 'unknown').replace(/^::ffff:/, '');
+            if (!this._checkRateLimit(clientIp, 'profile', 25)) {
+                return this._sendJson(res, 429, { ok: false, error: 'Limite de requêtes profil atteinte.' }, req);
+            }
+            let username;
+            try {
+                username = decodeURIComponent(profileMatch[1]);
+            } catch {
+                return this._sendJson(res, 400, { ok: false, error: 'Pseudo invalide.' }, req);
+            }
             const body = await this._readJsonBody(req);
             try {
                 const profileResult = await this.resolveColleagueProfile(username, body);
-                return this._sendJson(res, 200, { ok: true, ...profileResult });
+                return this._sendJson(res, 200, { ok: true, ...profileResult }, req);
             } catch (err) {
-                return this._sendJson(res, 404, { ok: false, error: err.message });
+                return this._sendJson(res, 404, { ok: false, error: err.message }, req);
             }
         }
 
         // 4. POST /api/lan/calculate
         if (req.method === 'POST' && pathname === '/api/lan/calculate') {
             const body = await this._readJsonBody(req);
-            const hostCards = body.hostCards || body.requestedCards || [];
-            const colleagueCards = body.colleagueCards || body.offeredCards || [];
+            const hostCards = body.hostCards ?? body.requestedCards ?? [];
+            const colleagueCards = body.colleagueCards ?? body.offeredCards ?? [];
+            if (!Array.isArray(hostCards) || !Array.isArray(colleagueCards) || (hostCards.length + colleagueCards.length > 100)) {
+                return this._sendJson(res, 400, { ok: false, error: 'Listes de cartes invalides (max 100 cartes).' }, req);
+            }
             const result = this.calculateTradeBasket(hostCards, colleagueCards);
-            return this._sendJson(res, 200, { ok: true, ...result });
+            return this._sendJson(res, 200, { ok: true, ...result }, req);
         }
 
         // 5. POST /api/lan/propose-trade
         if (req.method === 'POST' && pathname === '/api/lan/propose-trade') {
+            const clientIp = String(req.socket?.remoteAddress || 'unknown').replace(/^::ffff:/, '');
+            if (!this._checkRateLimit(clientIp, 'propose', 25)) {
+                return this._sendJson(res, 429, { ok: false, error: 'Trop de propositions envoyées.' }, req);
+            }
             const body = await this._readJsonBody(req);
             try {
                 const proposal = await this.createTradeProposal(body);
-                return this._sendJson(res, 201, { ok: true, proposal });
+                return this._sendJson(res, 201, { ok: true, proposal }, req);
             } catch (err) {
-                return this._sendJson(res, 400, { ok: false, error: err.message });
+                return this._sendJson(res, 400, { ok: false, error: err.message }, req);
             }
         }
 
         // 6. GET /api/lan/cafe-session
         if (req.method === 'GET' && pathname === '/api/lan/cafe-session') {
+            this._pruneParticipants();
             const sessionData = await this.getCafeSessionMatrix();
-            return this._sendJson(res, 200, { ok: true, ...sessionData });
+            return this._sendJson(res, 200, { ok: true, ...sessionData }, req);
         }
 
-        return this._sendJson(res, 404, { ok: false, error: `Route inconnue: ${req.method} ${pathname}` });
+        return this._sendJson(res, 404, { ok: false, error: `Route inconnue: ${req.method} ${pathname}` }, req);
     }
 }
 

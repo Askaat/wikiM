@@ -39,7 +39,7 @@ class SupabaseClient {
         };
     }
 
-    async request(pathAndQuery, { method = 'GET', accountId = null, body = null, headers = {} } = {}) {
+    async request(pathAndQuery, { method = 'GET', accountId = null, body = null, headers = {}, timeoutMs = 20000 } = {}) {
         const url = pathAndQuery.startsWith('http')
             ? pathAndQuery
             : `${SUPABASE_REST_URL}${pathAndQuery.startsWith('/') ? pathAndQuery : '/' + pathAndQuery}`;
@@ -52,7 +52,8 @@ class SupabaseClient {
         const response = await fetchFn(url, {
             method,
             headers: reqHeaders,
-            body: body ? JSON.stringify(body) : undefined
+            body: body ? JSON.stringify(body) : undefined,
+            signal: AbortSignal.timeout(timeoutMs)
         });
 
         if (!response.ok) {
@@ -68,7 +69,8 @@ class SupabaseClient {
                     const retryRes = await fetchFn(url, {
                         method,
                         headers: retryHeaders,
-                        body: body ? JSON.stringify(body) : undefined
+                        body: body ? JSON.stringify(body) : undefined,
+                        signal: AbortSignal.timeout(timeoutMs)
                     });
                     if (retryRes.ok) {
                         const retryText = await retryRes.text();
@@ -77,7 +79,7 @@ class SupabaseClient {
                 }
             }
 
-            throw new Error(`Supabase [${method} ${pathAndQuery}] HTTP ${response.status}: ${errText}`);
+            throw new Error(`Supabase [${method} ${pathAndQuery}] HTTP ${response.status}: ${errText.slice(0, 240)}`);
         }
 
         const text = await response.text();
@@ -219,19 +221,28 @@ class SupabaseClient {
         return { ok: true, batchesProcessed: results.length, totalAssigned: assignments.length };
     }
 
-    // ========================================================================
-    // 4. REQUÊTES PUBLIQUES (RÉSOLUTION COLLÈGUE SANS CONNEXION)
-    // ========================================================================
+    async removeTagsBulk(accountId, assignments = []) {
+        if (!Array.isArray(assignments) || assignments.length === 0) return { ok: true, removed: 0 };
+        const byTag = new Map();
+        for (const item of assignments) {
+            const uId = item.user_card_id || item.userCardId;
+            const tId = item.tag_id || item.tagId;
+            if (!uId || !tId) continue;
+            if (!byTag.has(tId)) byTag.set(tId, []);
+            byTag.get(tId).push(uId);
+        }
 
-    async resolvePublicProfileByUsername(username) {
-        const clean = String(username || '').trim();
-        const mainAccId = this.sessionStore.getMainAccount()?.id || null;
-        const profiles = await this.request(
-            `/profiles?username=ilike.${encodeURIComponent(clean)}&select=id,username,avatar_url`,
-            { accountId: mainAccId }
-        );
-        if (!Array.isArray(profiles) || profiles.length === 0) return null;
-        return profiles.find(p => p.username.toLowerCase() === clean.toLowerCase()) || profiles[0];
+        let removed = 0;
+        const BATCH_SIZE = 100;
+        for (const [tagId, uIds] of byTag.entries()) {
+            for (let i = 0; i < uIds.length; i += BATCH_SIZE) {
+                const chunk = uIds.slice(i, i + BATCH_SIZE);
+                const query = `/user_card_tags?user_card_id=in.(${chunk.map(id => encodeURIComponent(id)).join(',')})&tag_id=eq.${encodeURIComponent(tagId)}`;
+                await this.request(query, { method: 'DELETE', accountId });
+                removed += chunk.length;
+            }
+        }
+        return { ok: true, removed };
     }
 }
 

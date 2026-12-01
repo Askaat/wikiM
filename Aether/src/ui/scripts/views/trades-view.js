@@ -34,7 +34,7 @@
                 const mainAcc = Aether.getMainAccount();
                 const res = await Aether.invoke('trades:list', { accountId: mainAcc?.id, active: true });
                 const trades = Array.isArray(res) ? res : (res?.trades || []);
-                const myUserId = mainAcc?.authCache?.userId || mainAcc?.userId || null;
+                const myUserId = mainAcc?.userId || mainAcc?.authCache?.userId || null;
 
                 if (trades.length === 0) {
                     listEl.innerHTML = `<div class="muted-empty">Aucun échange actif pour le moment.</div>`;
@@ -84,9 +84,26 @@
 
                         btn.disabled = true;
                         try {
+                            const prevCardIds = new Set((Aether.state.collection || []).map(c => String(c.user_card_id || c.id)));
                             await Aether.invoke('trades:respond', { accountId: mainAcc?.id, tradeId, action });
                             Aether.toast(`Échange mis à jour (${action}).`, 'success');
                             await loadActiveTrades();
+
+                            if (action === 'accept') {
+                                const fresh = await Aether.invoke('collection:fetch', { unified: true, forceRemote: true });
+                                if (Array.isArray(fresh?.cards)) {
+                                    Aether.state.collection = fresh.cards;
+                                    Aether.views.collection?.onCollectionUpdated?.(fresh.cards);
+                                    const received = fresh.cards.filter(c => !prevCardIds.has(String(c.user_card_id || c.id)));
+                                    if (received.length > 0) {
+                                        await Aether.bulkRecapModal?.openPreview?.({
+                                            title: `Auto-Tagging post-échange (${received.length} carte${received.length > 1 ? 's' : ''})`,
+                                            subtitle: 'Cartes reçues lors de l\'échange — vérifie et ajuste les tags avant d\'appliquer.',
+                                            cards: received
+                                        });
+                                    }
+                                }
+                            }
                         } catch (err) {
                             Aether.toast(`Erreur échange : ${err.message}`, 'error');
                             btn.disabled = false;
@@ -107,7 +124,7 @@
             if (accounts.length === 0) return;
 
             const opts = accounts.map(a => {
-                const name = Aether.escapeHtml(a.authCache?.username || a.label || a.id);
+                const name = Aether.escapeHtml(a.username || a.authCache?.username || a.label || a.id);
                 return `<option value="${Aether.escapeHtml(a.id)}">${name}</option>`;
             }).join('');
 
@@ -180,10 +197,10 @@
 
             container.innerHTML = `
                 <div class="compare-summary-bar">
-                    <span>Analyse <strong>${fp.durationMs ?? 0} ms</strong></span>
-                    <span>${Aether.escapeHtml(res.sourceAccount?.username)} donne : <strong>${wp.giveCount || 0}</strong> (${Aether.formatWb(wp.giveTotalWb || 0)})</span>
-                    <span>${Aether.escapeHtml(res.targetAccount?.username)} donne : <strong>${wp.receiveCount || 0}</strong> (${Aether.formatWb(wp.receiveTotalWb || 0)})</span>
-                    <span>Soulte : <strong>${Aether.formatWb(Math.abs(wp.netDiff || 0))}</strong></span>
+                    <span>Analyse <strong class="num">${fp.durationMs ?? 0} ms</strong></span>
+                    <span>${Aether.escapeHtml(res.sourceAccount?.username)} donne : <strong class="num">${wp.giveCount || 0}</strong> (<span class="num accent-gold">${Aether.formatWb(wp.giveTotalWb || 0)}</span>)</span>
+                    <span>${Aether.escapeHtml(res.targetAccount?.username)} donne : <strong class="num">${wp.receiveCount || 0}</strong> (<span class="num accent-gold">${Aether.formatWb(wp.receiveTotalWb || 0)}</span>)</span>
+                    <span>Soulte : <strong class="num accent-gold">${Aether.formatWb(Math.abs(wp.netDiff || 0))}</strong></span>
                 </div>
                 <div class="compare-columns">
                     <div class="card-panel">
@@ -196,7 +213,7 @@
                     </div>
                 </div>
                 <div class="compare-actions">
-                    <button type="button" class="btn btn-ghost" id="btn-smart-simulate" ${!firstBatch ? 'disabled' : ''}>Simuler l'échange</button>
+                    <button type="button" class="btn btn-secondary" id="btn-smart-simulate" ${!firstBatch ? 'disabled' : ''}>Simuler l'échange</button>
                     <button type="button" class="btn btn-primary" id="btn-smart-send" ${!firstBatch ? 'disabled' : ''}>Envoyer la proposition</button>
                 </div>
             `;
@@ -266,15 +283,19 @@
 
                     const propHtml = proposals.length === 0
                         ? `<div class="muted-empty">Aucune proposition LAN en attente.</div>`
-                        : proposals.map(prop => `
+                        : proposals.map(prop => {
+                            const offeredCount = prop.calculation?.colleagueStats?.count ?? (prop.offeredCards || []).length;
+                            const requestedCount = prop.calculation?.hostStats?.count ?? (prop.requestedCards || []).length;
+                            return `
                             <div class="mine-row">
                                 <div class="mine-main">
                                     <strong>${Aether.escapeHtml(prop.colleague?.username || 'Collègue')}</strong>
-                                    <span class="mine-meta">${(prop.offeredCards || []).length} ↔ ${(prop.requestedCards || []).length} cartes</span>
+                                    <span class="mine-meta">${offeredCount} ↔ ${requestedCount} cartes</span>
                                 </div>
                                 <button type="button" class="btn btn-primary btn-sm" data-lan-exec="${Aether.escapeHtml(prop.id)}">Exécuter</button>
                             </div>
-                        `).join('');
+                        `;
+                        }).join('');
 
                     matrixEl.innerHTML = `
                         <div class="card-panel">
@@ -291,9 +312,23 @@
                         btn.addEventListener('click', async () => {
                             btn.disabled = true;
                             try {
+                                const prevCardIds = new Set((Aether.state.collection || []).map(c => String(c.user_card_id || c.id)));
                                 await Aether.invoke('lan:execute-proposal', btn.dataset.lanExec);
                                 Aether.toast('Proposition LAN exécutée !', 'success');
                                 await loadLanHub();
+                                const fresh = await Aether.invoke('collection:fetch', { unified: true, forceRemote: true });
+                                if (Array.isArray(fresh?.cards)) {
+                                    Aether.state.collection = fresh.cards;
+                                    Aether.views.collection?.onCollectionUpdated?.(fresh.cards);
+                                    const received = fresh.cards.filter(c => !prevCardIds.has(String(c.user_card_id || c.id)));
+                                    if (received.length > 0) {
+                                        await Aether.bulkRecapModal?.openPreview?.({
+                                            title: `Auto-Tagging post-échange LAN (${received.length} carte${received.length > 1 ? 's' : ''})`,
+                                            subtitle: 'Cartes reçues via le Hub LAN — vérifie et ajuste les tags avant d\'appliquer.',
+                                            cards: received
+                                        });
+                                    }
+                                }
                             } catch (err) {
                                 Aether.toast(`Erreur LAN : ${err.message}`, 'error');
                                 btn.disabled = false;

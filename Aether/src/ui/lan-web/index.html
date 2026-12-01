@@ -614,6 +614,28 @@
         (function() {
             'use strict';
 
+            const PAGE_STEP = 120;
+            const urlToken = new URLSearchParams(window.location.search).get('t');
+            if (urlToken) {
+                try { sessionStorage.setItem('aetherLanToken', urlToken); } catch (_) {}
+            }
+            const getLanToken = () => {
+                if (urlToken) return urlToken;
+                try { return sessionStorage.getItem('aetherLanToken') || ''; } catch (_) { return ''; }
+            };
+
+            async function apiFetch(url, options = {}) {
+                const headers = {
+                    ...(options.headers || {}),
+                    'X-Aether-Token': getLanToken()
+                };
+                const res = await fetch(url, { ...options, headers });
+                if (res.status === 401) {
+                    throw new Error('Session LAN expirée ou non autorisée. Scannez le QR Code dans Aether.');
+                }
+                return res;
+            }
+
             const state = {
                 activeView: 'host',
                 hostInfo: null,
@@ -624,6 +646,7 @@
                 colleagueCards: [],
                 selectedHostCards: new Map(),      // user_card_id -> card
                 selectedColleagueCards: new Map(), // user_card_id -> card
+                visibleLimits: { host: PAGE_STEP, colleague: PAGE_STEP },
                 lastCalculation: null
             };
 
@@ -666,25 +689,44 @@
                 }[m]));
             }
 
+            function sanitizeUrl(url) {
+                const raw = String(url || '').trim();
+                if (!raw) return '';
+                try {
+                    const parsed = new URL(raw);
+                    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+                } catch (_) {}
+                return '';
+            }
+
+            function sanitizeColor(color, fallback = '#6366f1') {
+                const raw = String(color || '').trim();
+                return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(raw) ? raw : fallback;
+            }
+
+            function sanitizeRarityClass(rarity) {
+                return String(rarity || 'C').toUpperCase().replace(/[^A-Z0-9+]/g, '') || 'C';
+            }
+
             // 1. Chargement initial de l'état de l'Hôte (/api/lan/status)
             async function initHostStatus() {
                 try {
-                    const res = await fetch('/api/lan/status');
+                    const res = await apiFetch('/api/lan/status');
                     const data = await res.json();
-                    if (!data.ok) throw new Error(data.error || 'Erreur statut hôte');
+                    if (!res.ok || !data.ok) throw new Error(data.error || 'Erreur statut hôte');
 
                     state.hostInfo = data.host;
                     state.hostCatalog = Array.isArray(data.host?.catalog) ? data.host.catalog : [];
 
                     els.hostNameBadge.textContent = `👤 ${data.host.username}`;
-                    els.hostSubLabel.textContent = `${data.lanUrl} • ${state.hostCatalog.length} cartes dispo`;
+                    els.hostSubLabel.textContent = `${data.ip}:${data.port} • ${state.hostCatalog.length} cartes dispo`;
                     els.countHost.textContent = state.hostCatalog.length;
 
                     renderActiveCatalog();
                     loadCafeSession();
                 } catch (err) {
-                    els.hostSubLabel.textContent = 'Hôte injoignable';
-                    showToast('Impossible de joindre le serveur LAN de l\'hôte.', true);
+                    els.hostSubLabel.textContent = 'Hôte injoignable ou non autorisé';
+                    showToast(err.message || 'Impossible de joindre le serveur LAN de l\'hôte.', true);
                 }
             }
 
@@ -706,7 +748,7 @@
                         payload.filterByTag = Boolean(tagIdOverride);
                     }
 
-                    const res = await fetch(`/api/lan/profile/${encodeURIComponent(username)}`, {
+                    const res = await apiFetch(`/api/lan/profile/${encodeURIComponent(username)}`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
@@ -718,6 +760,7 @@
                     state.colleagueTags = data.tags || [];
                     state.selectedTagId = data.selectedTag ? data.selectedTag.id : (tagIdOverride || null);
                     state.colleagueCards = data.cards || [];
+                    state.visibleLimits.colleague = PAGE_STEP;
 
                     localStorage.setItem('wmLanLastUsername', data.profile.username);
 
@@ -752,22 +795,15 @@
 
                 const tagBtns = state.colleagueTags.map(t => `
                     <button class="tag-pill ${state.selectedTagId === t.id ? 'active' : ''}" data-tag-id="${escapeHtml(t.id)}">
-                        <span class="tag-dot" style="background:${escapeHtml(t.color || '#6366f1')}"></span>
+                        <span class="tag-dot" style="background:${sanitizeColor(t.color, '#6366f1')}"></span>
                         <span>${escapeHtml(t.name)} (${t.count ?? 0})</span>
                     </button>
                 `).join('');
 
                 els.tagsContainer.innerHTML = allBtn + tagBtns;
-
-                els.tagsContainer.querySelectorAll('.tag-pill').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const tid = btn.dataset.tagId;
-                        loadColleagueProfile(tid === 'ALL' ? null : tid);
-                    });
-                });
             }
 
-            // 3. Rendu des grilles de cartes (Hôte & Collègue)
+            // 3. Rendu des grilles de cartes (Hôte & Collègue) avec pagination incrémentale
             function filterCardsList(cards) {
                 const q = els.inputSearch.value.trim().toLowerCase();
                 const r = els.selectRarity.value;
@@ -787,13 +823,17 @@
                     return;
                 }
 
-                container.innerHTML = filtered.map(c => {
+                const limit = state.visibleLimits[side] || PAGE_STEP;
+                const slice = filtered.slice(0, limit);
+
+                const cardsHtml = slice.map(c => {
                     const ucId = c.user_card_id || c.id;
                     const isSelected = selectedMap.has(ucId);
-                    const rarity = c.rarity || 'C';
-                    const price = c.price ?? 5;
-                    const imgHtml = c.image_url
-                        ? `<img src="${escapeHtml(c.image_url)}" alt="${escapeHtml(c.title)}" loading="lazy" />`
+                    const rarity = sanitizeRarityClass(c.rarity || 'C');
+                    const price = Number(c.price ?? 5);
+                    const safeImg = sanitizeUrl(c.image_url);
+                    const imgHtml = safeImg
+                        ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(c.title)}" loading="lazy" />`
                         : `<span style="font-size:28px;">🃏</span>`;
 
                     const altBadge = c.isFromAlt
@@ -804,7 +844,7 @@
                         <div class="wm-card ${isSelected ? 'selected' : ''}" data-ucid="${escapeHtml(ucId)}" data-side="${side}">
                             <div class="wm-card-thumb">
                                 ${imgHtml}
-                                <span class="rarity-badge r-${escapeHtml(rarity)}">${escapeHtml(rarity)}</span>
+                                <span class="rarity-badge r-${rarity}">${escapeHtml(rarity)}</span>
                                 <span class="price-chip">${price} WB</span>
                                 ${altBadge}
                                 <span class="check-indicator">${isSelected ? '✓' : '+'}</span>
@@ -817,24 +857,45 @@
                     `;
                 }).join('');
 
-                container.querySelectorAll('.wm-card').forEach(cardEl => {
-                    cardEl.addEventListener('click', () => {
-                        const ucid = cardEl.dataset.ucid;
-                        const cardObj = cards.find(item => (item.user_card_id || item.id) === ucid);
-                        if (!cardObj) return;
+                const moreHtml = filtered.length > slice.length
+                    ? `<div style="grid-column: 1 / -1; text-align: center; padding: 8px 0;">
+                           <button type="button" class="btn" data-load-more="${side}">Afficher plus (${slice.length} / ${filtered.length})</button>
+                       </div>`
+                    : '';
 
-                        if (selectedMap.has(ucid)) {
-                            selectedMap.delete(ucid);
-                        } else {
-                            if (selectedMap.size >= 50) {
-                                showToast('Maximum 50 cartes par côté atteint !', true);
-                                return;
-                            }
-                            selectedMap.set(ucid, cardObj);
-                        }
+                container.innerHTML = cardsHtml + moreHtml;
+            }
+
+            function bindGridDelegation(container, getCards, selectedMap, side) {
+                container.addEventListener('click', (e) => {
+                    const moreBtn = e.target.closest('[data-load-more]');
+                    if (moreBtn) {
+                        state.visibleLimits[side] += PAGE_STEP;
                         renderActiveCatalog();
-                        recalculateBasketLive();
-                    });
+                        return;
+                    }
+                    const cardEl = e.target.closest('.wm-card');
+                    if (!cardEl) return;
+                    const ucid = cardEl.dataset.ucid;
+                    const cardObj = getCards().find(item => String(item.user_card_id || item.id) === ucid);
+                    if (!cardObj) return;
+
+                    if (selectedMap.has(ucid)) {
+                        selectedMap.delete(ucid);
+                        cardEl.classList.remove('selected');
+                        const ind = cardEl.querySelector('.check-indicator');
+                        if (ind) ind.textContent = '+';
+                    } else {
+                        if (selectedMap.size >= 50) {
+                            showToast('Maximum 50 cartes par côté atteint !', true);
+                            return;
+                        }
+                        selectedMap.set(ucid, cardObj);
+                        cardEl.classList.add('selected');
+                        const ind = cardEl.querySelector('.check-indicator');
+                        if (ind) ind.textContent = '✓';
+                    }
+                    recalculateBasketLive();
                 });
             }
 
@@ -856,7 +917,7 @@
                 const colleagueCards = Array.from(state.selectedColleagueCards.values());
 
                 try {
-                    const res = await fetch('/api/lan/calculate', {
+                    const res = await apiFetch('/api/lan/calculate', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ hostCards, colleagueCards })
@@ -906,7 +967,7 @@
                 els.btnSubmitTrade.textContent = '⏳ Envoi à l\'hôte...';
 
                 try {
-                    const res = await fetch('/api/lan/propose-trade', {
+                    const res = await apiFetch('/api/lan/propose-trade', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -940,7 +1001,7 @@
             // 6. Bourse d'Échange Café (/api/lan/cafe-session)
             async function loadCafeSession() {
                 try {
-                    const res = await fetch('/api/lan/cafe-session');
+                    const res = await apiFetch('/api/lan/cafe-session');
                     const data = await res.json();
                     if (!data.ok) return;
 
@@ -974,12 +1035,28 @@
             }
 
             // Écouteurs d'événements
+            bindGridDelegation(els.viewHost, () => state.hostCatalog, state.selectedHostCards, 'host');
+            bindGridDelegation(els.viewColleague, () => state.colleagueCards, state.selectedColleagueCards, 'colleague');
+
+            els.tagsContainer.addEventListener('click', (e) => {
+                const btn = e.target.closest('.tag-pill');
+                if (!btn) return;
+                const tid = btn.dataset.tagId;
+                loadColleagueProfile(tid === 'ALL' ? null : tid);
+            });
+
             els.btnLoadProfile.addEventListener('click', () => loadColleagueProfile());
             els.inputUsername.addEventListener('keydown', e => {
                 if (e.key === 'Enter') loadColleagueProfile();
             });
-            els.inputSearch.addEventListener('input', renderActiveCatalog);
-            els.selectRarity.addEventListener('change', renderActiveCatalog);
+            els.inputSearch.addEventListener('input', () => {
+                state.visibleLimits[state.activeView] = PAGE_STEP;
+                renderActiveCatalog();
+            });
+            els.selectRarity.addEventListener('change', () => {
+                state.visibleLimits[state.activeView] = PAGE_STEP;
+                renderActiveCatalog();
+            });
             els.btnSubmitTrade.addEventListener('click', submitTradeProposal);
             els.btnRefreshCafe.addEventListener('click', loadCafeSession);
 

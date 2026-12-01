@@ -114,8 +114,9 @@
                 const isDeal = avg > 0 && minBid <= Math.round(avg * 0.8);
                 const deltaPct = avg > 0 ? Math.round(((minBid - avg) / avg) * 100) : null;
 
-                const imgHtml = card?.image_url
-                    ? `<img src="${Aether.escapeHtml(card.image_url)}" alt="${title}" loading="lazy">`
+                const safeLiveImg = Aether.sanitizeUrl ? Aether.sanitizeUrl(card?.image_url) : '';
+                const imgHtml = safeLiveImg
+                    ? `<img src="${Aether.escapeHtml(safeLiveImg)}" alt="${title}" loading="lazy">`
                     : `<div class="auc-thumb-fallback">${Aether.escapeHtml((card?.title || 'WM').slice(0, 2).toUpperCase())}</div>`;
 
                 return `
@@ -145,7 +146,7 @@
                         <div class="auction-controls">
                             <input type="number" class="input input-sm bid-input" min="${minBid}" value="${minBid}" aria-label="Montant de l'enchère">
                             <button type="button" class="btn btn-primary btn-sm" data-bid-auc="${Aether.escapeHtml(auc.id)}">Enchérir</button>
-                            <button type="button" class="btn btn-ghost btn-sm" data-inspect-card="${Aether.escapeHtml(cardId)}" data-inspect-idx="${idx}">Prix</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-inspect-card="${Aether.escapeHtml(cardId)}" data-inspect-idx="${idx}">Marché</button>
                         </div>
                     </article>
                 `;
@@ -259,7 +260,7 @@
                     <div class="mine-actions">
                         ${bidCount === 0 && !ended ? `
                             <input type="number" class="input input-xs reprice-input" min="1" value="${Math.max(1, current)}" aria-label="Nouveau prix">
-                            <button type="button" class="btn btn-ghost btn-sm" data-action="reprice">Reprice</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-action="reprice">Reprice</button>
                         ` : ''}
                         ${ended ? `<button type="button" class="btn btn-primary btn-sm" data-action="settle">Finaliser</button>` : ''}
                         ${!ended && bidCount === 0 ? `<button type="button" class="btn btn-danger btn-sm" data-action="cancel">Annuler</button>` : ''}
@@ -396,8 +397,9 @@
                 const owned = catalogState.ownedSet.has(card.id);
                 const wishlist = catalogState.wishlistSet.has(card.id);
                 const friends = Array.isArray(catalogState.friendOwners[card.id]) ? catalogState.friendOwners[card.id] : [];
-                const imgHtml = card.image_url
-                    ? `<img src="${Aether.escapeHtml(card.image_url)}" alt="${title}" loading="lazy">`
+                const safeCatImg = Aether.sanitizeUrl ? Aether.sanitizeUrl(card.image_url) : '';
+                const imgHtml = safeCatImg
+                    ? `<img src="${Aether.escapeHtml(safeCatImg)}" alt="${title}" loading="lazy">`
                     : `<div class="auc-thumb-fallback">${Aether.escapeHtml(title.slice(0, 2).toUpperCase())}</div>`;
 
                 const friendsNames = friends.map(f => (typeof f === 'string' ? f : f.username || f.name)).filter(Boolean);

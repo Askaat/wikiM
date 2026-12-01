@@ -453,12 +453,38 @@ class SessionStore extends EventEmitter {
                 webPreferences: {
                     partition: ctx.partitionName,
                     nodeIntegration: false,
-                    contextIsolation: true
+                    contextIsolation: true,
+                    sandbox: true,
+                    webSecurity: true
                 }
             });
 
-            // Préserve la partition isolée si un flux OAuth (Google, Discord) ouvre une fenêtre popup
-            authWin.webContents.setWindowOpenHandler(() => {
+            const ALLOWED_OAUTH_HOSTS = [
+                'wiki-masters.com',
+                'accounts.google.com',
+                'discord.com',
+                'supabase.co',
+                'challenges.cloudflare.com',
+                'github.com',
+                'appleid.apple.com',
+                'login.microsoftonline.com'
+            ];
+            const isAllowedAuthPopup = (rawUrl) => {
+                try {
+                    const parsed = new URL(rawUrl);
+                    if (parsed.protocol !== 'https:') return false;
+                    const host = parsed.hostname.toLowerCase();
+                    return ALLOWED_OAUTH_HOSTS.some(h => host === h || host.endsWith(`.${h}`));
+                } catch {
+                    return false;
+                }
+            };
+
+            // Préserve la partition isolée si un flux OAuth (Google, Discord) ouvre une fenêtre popup autorisée
+            authWin.webContents.setWindowOpenHandler(({ url }) => {
+                if (!isAllowedAuthPopup(url)) {
+                    return { action: 'deny' };
+                }
                 return {
                     action: 'allow',
                     overrideBrowserWindowOptions: {
@@ -466,7 +492,9 @@ class SessionStore extends EventEmitter {
                         webPreferences: {
                             partition: ctx.partitionName,
                             nodeIntegration: false,
-                            contextIsolation: true
+                            contextIsolation: true,
+                            sandbox: true,
+                            webSecurity: true
                         }
                     }
                 };
@@ -531,6 +559,7 @@ class SessionStore extends EventEmitter {
             userId: ctx.authCache?.userId || ctx.configuredUserId || null,
             username: ctx.authCache?.username || ctx.username || ctx.label,
             authenticated: Boolean(ctx.authCache?.token),
+            isAuthenticated: Boolean(ctx.authCache?.token),
             stats: ctx.stats,
             cardsCount: ctx.cardsCache.length
         }));

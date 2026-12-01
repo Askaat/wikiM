@@ -3,7 +3,7 @@
 // Fichier : src/services/trade-optimizer.js
 // ============================================================================
 
-const DEFAULT_RARITY_PRICES = { 'L+': 2500, 'L': 800, 'UR': 250, 'SR': 80, 'R': 25, 'PC': 10, 'C': 5 };
+const { DEFAULT_RARITY_PRICES, resolveCardPrice } = require('../core/price-utils');
 
 class TradeOptimizer {
     constructor(getPricesFn = () => ({})) {
@@ -11,21 +11,7 @@ class TradeOptimizer {
     }
 
     getCardPrice(card) {
-        if (typeof card.price === 'number' && card.price > 0) return Math.round(card.price);
-        const prices = this.getPrices();
-        const title = (card.title || card.card?.title || '').trim();
-        const rarity = card.rarity || card.card?.rarity || 'C';
-        const entry = prices[card.card_id] ?? prices[title];
-        if (typeof entry === 'number' && entry > 0) return Math.round(entry);
-        if (entry && typeof entry === 'object') {
-            if (typeof entry.median === 'number' && entry.median > 0) return Math.round(entry.median);
-            if (typeof entry.average === 'number' && entry.average > 0) return Math.round(entry.average);
-            if (typeof entry[rarity] === 'number' && entry[rarity] > 0) return Math.round(entry[rarity]);
-            if (entry[rarity] && typeof entry[rarity].average === 'number' && entry[rarity].average > 0) {
-                return Math.round(entry[rarity].average);
-            }
-        }
-        return DEFAULT_RARITY_PRICES[rarity] || 5;
+        return resolveCardPrice(card, this.getPrices(), { fallbackToDefault: true });
     }
 
     /**

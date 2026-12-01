@@ -1,0 +1,159 @@
+/* ==========================================================================
+   Aether Studio — Design System Tokens ("Event Horizon")
+   Architecture 3 couches : Primitives → Sémantiques → Composants
+   Fichier : Aether/src/ui/styles/tokens.css
+   ========================================================================== */
+
+@font-face {
+    font-family: 'JetBrains Mono';
+    src: url('../assets/fonts/JetBrainsMono-Variable.woff2') format('woff2');
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    /* ----------------------------------------------------------------------
+       1. PRIMITIVES — Surfaces, Encres & Teintes de base
+       ---------------------------------------------------------------------- */
+    --p-obsidian-950: #09090D;
+    --p-obsidian-900: #0C0C12;
+    --p-obsidian-800: #14141D;
+    --p-obsidian-700: #1C1D28;
+    --p-obsidian-650: #242634;
+
+    --p-ink-100: #F4F5F8;
+    --p-ink-300: #A1A4B3;
+    --p-ink-500: #6B6F82;
+    --p-ink-700: #424554;
+
+    /* Accent Horizon (Cuivre Magma étalonné Dark Mode) */
+    --p-copper-400: #F7825A;
+    --p-copper-500: #F2683A;
+    --p-copper-600: #D95326;
+    --p-copper-950: rgba(242, 104, 58, 0.14);
+
+    /* Monnaie Wikibidous (réservée aux montants, jamais aux CTA) */
+    --p-gold-300: #F2D8A2;
+    --p-gold-400: #E8C88A;
+    --p-gold-950: rgba(232, 200, 138, 0.12);
+
+    /* États sémantiques */
+    --p-emerald-400: #3FCF8E;
+    --p-emerald-950: rgba(63, 207, 142, 0.14);
+    --p-amber-400: #E8B04A;
+    --p-amber-950: rgba(232, 176, 74, 0.14);
+    --p-rose-400: #F0506E;
+    --p-rose-300: #FCA5B5;
+    --p-rose-950: rgba(240, 80, 110, 0.14);
+    --p-sky-400: #56B8F5;
+    --p-sky-950: rgba(86, 184, 245, 0.14);
+
+    /* Raretés (Données uniquement) */
+    --r-L-plus: #FF6B8B;
+    --r-L: #F87171;
+    --r-UR: #F5B841;
+    --r-SR: #C084FC;
+    --r-R: #56B8F5;
+    --r-PC: #3FCF8E;
+    --r-C: #8C92A4;
+
+    /* Glows de rareté pour la scène de révélation */
+    --r-glow-L-plus: rgba(255, 107, 139, 0.32);
+    --r-glow-L: rgba(248, 113, 113, 0.28);
+    --r-glow-UR: rgba(245, 184, 65, 0.28);
+    --r-glow-SR: rgba(192, 132, 252, 0.26);
+    --r-glow-R: rgba(86, 184, 245, 0.22);
+    --r-glow-PC: rgba(63, 207, 142, 0.20);
+    --r-glow-C: rgba(140, 146, 164, 0.16);
+
+    /* ----------------------------------------------------------------------
+       2. SÉMANTIQUES — Élévation, Bordures, Textes & Ombres
+       ---------------------------------------------------------------------- */
+    --surface-0: var(--p-obsidian-950);
+    --surface-1: var(--p-obsidian-900);
+    --surface-2: var(--p-obsidian-800);
+    --surface-3: var(--p-obsidian-700);
+    --surface-hover: var(--p-obsidian-650);
+
+    --text-primary: var(--p-ink-100);
+    --text-secondary: var(--p-ink-300);
+    --text-muted: var(--p-ink-500);
+    --text-disabled: var(--p-ink-700);
+
+    --accent: var(--p-copper-500);
+    --accent-hover: var(--p-copper-400);
+    --accent-active: var(--p-copper-600);
+    --accent-soft: var(--p-copper-950);
+    --accent-border: rgba(242, 104, 58, 0.42);
+    --on-accent: #140804;
+
+    --wb: var(--p-gold-400);
+    --wb-soft: var(--p-gold-950);
+
+    --ok: var(--p-emerald-400);
+    --ok-soft: var(--p-emerald-950);
+    --warn: var(--p-amber-400);
+    --warn-soft: var(--p-amber-950);
+    --danger: var(--p-rose-400);
+    --danger-text: var(--p-rose-300);
+    --danger-soft: var(--p-rose-950);
+    --info: var(--p-sky-400);
+    --info-soft: var(--p-sky-950);
+
+    /* Bordures et Highlights d'élévation */
+    --border-hairline: rgba(255, 255, 255, 0.06);
+    --border-default: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+    --highlight-top-strong: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35), var(--highlight-top);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.48), var(--highlight-top);
+    --shadow-lg: 0 20px 56px rgba(0, 0, 0, 0.68), var(--highlight-top-strong);
+    --shadow-accent: 0 4px 16px rgba(242, 104, 58, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+
+    /* ----------------------------------------------------------------------
+       3. TYPOGRAPHIE, ESPACEMENT (4px/8px) & RAYONS
+       ---------------------------------------------------------------------- */
+    --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
+
+    --text-2xs: 11px;
+    --text-xs: 12px;
+    --text-sm: 13px;
+    --text-md: 15px;
+    --text-lg: 18px;
+    --text-xl: 24px;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-pill: 999px;
+
+    /* Mouvement */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    --dur-fast: 120ms;
+    --dur-base: 160ms;
+    --dur-slow: 240ms;
+
+    /* ----------------------------------------------------------------------
+       4. COMPOSANTS — Dimensions & Tokens dédiés
+       ---------------------------------------------------------------------- */
+    --titlebar-height: 48px;
+    --titlebar-controls-width: 140px;
+    --dock-height: 68px;
+    --dock-clearance: 112px;
+    --focus-ring: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--accent);
+}

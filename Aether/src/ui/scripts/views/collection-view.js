@@ -19,8 +19,16 @@
             onlyFavorites: false,
             accountScope: 'ALL',
             sortBy: 'price_desc',
-            selectionMode: false
+            selectionMode: false,
+            page: 1,
+            pageSize: 100
         };
+        const TITLE_COLLATOR = typeof Intl !== 'undefined'
+            ? new Intl.Collator('fr', { sensitivity: 'base' })
+            : null;
+        let lastFilteredCards = [];
+        let lastPageCards = [];
+        let totalPagesCount = 1;
 
         function populateAccountSelect() {
             const sel = document.getElementById('col-account-select');
@@ -30,7 +38,7 @@
 
             const opts = [`<option value="ALL">Tous les comptes</option>`];
             for (const acc of accounts) {
-                const name = Aether.escapeHtml(acc.authCache?.username || acc.label || acc.id);
+                const name = Aether.escapeHtml(acc.username || acc.authCache?.username || acc.label || acc.id);
                 opts.push(`<option value="${Aether.escapeHtml(acc.id)}">${name}</option>`);
             }
             sel.innerHTML = opts.join('');
@@ -83,30 +91,68 @@
             }
 
             filtered.sort((a, b) => {
-                const priceA = Number(a.estimated_wb ?? a.price ?? 0);
-                const priceB = Number(b.estimated_wb ?? b.price ?? 0);
+                const aHas = a.price_source === 'market' && Number(a.market_price ?? a.estimated_wb ?? 0) > 0 ? 1 : 0;
+                const bHas = b.price_source === 'market' && Number(b.market_price ?? b.estimated_wb ?? 0) > 0 ? 1 : 0;
+                const priceA = aHas ? Number(a.market_price ?? a.estimated_wb ?? 0) : 0;
+                const priceB = bHas ? Number(b.market_price ?? b.estimated_wb ?? 0) : 0;
                 switch (filterState.sortBy) {
                     case 'price_asc':
-                        return priceA - priceB;
+                        if (bHas !== aHas) return bHas - aHas;
+                        return priceA - priceB || Aether.getRarityRank(b.rarity) - Aether.getRarityRank(a.rarity);
                     case 'rarity_desc':
                         return Aether.getRarityRank(b.rarity) - Aether.getRarityRank(a.rarity) || priceB - priceA;
                     case 'recent_desc':
                         return Number(b.created_at || 0) - Number(a.created_at || 0);
                     case 'title_asc':
-                        return String(a.title || '').localeCompare(String(b.title || ''), 'fr');
+                        return TITLE_COLLATOR
+                            ? TITLE_COLLATOR.compare(a.title || '', b.title || '')
+                            : String(a.title || '').localeCompare(String(b.title || ''), 'fr');
                     case 'price_desc':
                     default:
+                        if (bHas !== aHas) return bHas - aHas;
                         return priceB - priceA || Aether.getRarityRank(b.rarity) - Aether.getRarityRank(a.rarity);
                 }
             });
 
-            if (grid) {
-                grid.setCards(filtered, { resetScroll });
-            }
-
+            lastFilteredCards = filtered;
+            renderCurrentPage({ resetScroll });
             updateSummaryStrip(filtered, allCards.length);
             const resetBtn = document.getElementById('btn-col-reset');
             if (resetBtn) resetBtn.hidden = !hasActiveFilters();
+        }
+
+        function renderCurrentPage({ resetScroll = false } = {}) {
+            if (resetScroll) {
+                filterState.page = 1;
+            }
+            totalPagesCount = Math.max(1, Math.ceil(lastFilteredCards.length / filterState.pageSize));
+            if (filterState.page > totalPagesCount) filterState.page = totalPagesCount;
+
+            const startIdx = (filterState.page - 1) * filterState.pageSize;
+            const pageCards = lastFilteredCards.slice(startIdx, startIdx + filterState.pageSize);
+            lastPageCards = pageCards;
+
+            if (grid) {
+                grid.setCards(pageCards, { resetScroll: true });
+            }
+
+            updatePaginationBar(lastFilteredCards.length);
+        }
+
+        function updatePaginationBar(totalFiltered) {
+            const prevBtn = document.getElementById('btn-col-prev-page');
+            const nextBtn = document.getElementById('btn-col-next-page');
+            const indEl = document.getElementById('col-page-indicator');
+            const autoTagBtn = document.getElementById('btn-col-autotag-page');
+
+            if (prevBtn) prevBtn.disabled = filterState.page <= 1;
+            if (nextBtn) nextBtn.disabled = filterState.page >= totalPagesCount;
+            if (indEl) {
+                indEl.textContent = `Page ${filterState.page} / ${totalPagesCount} (${Aether.formatNumber(lastPageCards.length)} sur ${Aether.formatNumber(totalFiltered)})`;
+            }
+            if (autoTagBtn) {
+                autoTagBtn.disabled = lastPageCards.length === 0;
+            }
         }
 
         function updateSummaryStrip(filtered, totalAll) {
@@ -118,15 +164,24 @@
 
             const uniqueIds = new Set();
             let totalWb = 0;
+            let pricedCount = 0;
             for (const c of filtered) {
                 uniqueIds.add(c.card_id);
-                totalWb += Number(c.estimated_wb ?? c.price ?? 0);
+                if (c.price_source === 'market' && Number(c.market_price ?? c.estimated_wb ?? 0) > 0) {
+                    totalWb += Number(c.market_price ?? c.estimated_wb ?? 0);
+                    pricedCount++;
+                }
             }
 
             if (countEl) countEl.textContent = `${Aether.formatNumber(filtered.length)} / ${Aether.formatNumber(totalAll)} cartes`;
             if (uniqueEl) uniqueEl.textContent = `${Aether.formatNumber(uniqueIds.size)} uniques`;
             if (dupEl) dupEl.textContent = `${Aether.formatNumber(Math.max(0, filtered.length - uniqueIds.size))} doublons`;
-            if (valEl) valEl.textContent = Aether.formatWb(totalWb);
+            if (valEl) {
+                valEl.textContent = pricedCount > 0 ? Aether.formatWb(totalWb) : '—';
+                valEl.title = pricedCount > 0
+                    ? `${pricedCount} / ${filtered.length} cartes avec prix marché chargé`
+                    : 'Aucun prix marché chargé pour cette sélection';
+            }
             if (emptyEl) emptyEl.hidden = filtered.length > 0;
         }
 
@@ -137,9 +192,19 @@
             if (!dock) return;
 
             dock.hidden = !filterState.selectionMode;
-            const totalWb = selectedCards.reduce((sum, c) => sum + Number(c.estimated_wb ?? c.price ?? 0), 0);
+            let totalWb = 0;
+            let pricedCount = 0;
+            for (const c of selectedCards) {
+                if (c.price_source === 'market' && Number(c.market_price ?? c.estimated_wb ?? 0) > 0) {
+                    totalWb += Number(c.market_price ?? c.estimated_wb ?? 0);
+                    pricedCount++;
+                }
+            }
             if (countEl) countEl.textContent = `${selectedCards.length} sélectionnée(s)`;
-            if (valEl) valEl.textContent = Aether.formatWb(totalWb);
+            if (valEl) {
+                valEl.textContent = pricedCount > 0 ? Aether.formatWb(totalWb) : '—';
+                valEl.title = pricedCount > 0 ? `${pricedCount} / ${selectedCards.length} cotées` : 'Prix marché non chargés';
+            }
 
             const hasSel = selectedCards.length > 0;
             for (const id of ['btn-batch-discard', 'btn-batch-tag', 'btn-batch-flash-sell']) {
@@ -244,6 +309,7 @@
             for (const c of selected) {
                 try {
                     await Aether.invoke('market:flash-sell', {
+                        accountId: c.account_id || c.sourceAccountId,
                         userCardId: c.user_card_id || c.id,
                         cardId: c.card_id,
                         rarity: c.rarity,
@@ -288,8 +354,8 @@
                     return;
                 }
                 listEl.innerHTML = tags.map(t => `
-                    <button type="button" class="tag-option-btn" data-tag-id="${Aether.escapeHtml(t.id)}" data-tag-name="${Aether.escapeHtml(t.name)}">
-                        <span class="tag-swatch" style="background:${Aether.escapeHtml(t.color || '#f59e0b')}"></span>
+                    <button type="button" class="tag-option-btn" data-tag-id="${Aether.escapeHtml(t.id)}" data-tag-name="${Aether.escapeHtml(t.name)}" data-tag-color="${Aether.sanitizeColor(t.color, '#f59e0b')}">
+                        <span class="tag-swatch" style="background:${Aether.sanitizeColor(t.color, '#f59e0b')}"></span>
                         <span>${Aether.escapeHtml(t.name)}</span>
                     </button>
                 `).join('');
@@ -303,7 +369,7 @@
                 listEl.innerHTML = `<div class="error-banner">${Aether.escapeHtml(err.message)}</div>`;
             }
 
-            const applyTagToSelected = async (tagId, tagName) => {
+            const applyTagToSelected = async (tagId, tagName, tagColor = '#f59e0b') => {
                 const byAccount = new Map();
                 for (const c of selected) {
                     const accId = c.account_id || c.sourceAccountId || firstAccId;
@@ -312,11 +378,27 @@
                 }
 
                 try {
-                    for (const [accId, assignments] of byAccount.entries()) {
+                    const accountIds = Array.from(byAccount.keys());
+                    let resolvedTagsByAcc = { [firstAccId]: { id: tagId } };
+                    if (accountIds.length > 1 || !byAccount.has(firstAccId)) {
+                        const multiRes = await Aether.invoke('tags:create-multi', {
+                            accountIds,
+                            name: tagName,
+                            color: tagColor
+                        });
+                        resolvedTagsByAcc = multiRes?.createdByAccount || resolvedTagsByAcc;
+                    }
+
+                    let appliedCards = 0;
+                    for (const [accId, rawAssignments] of byAccount.entries()) {
+                        const resolvedTagId = resolvedTagsByAcc[accId]?.id || (accId === firstAccId ? tagId : null);
+                        if (!resolvedTagId) continue;
+                        const assignments = rawAssignments.map(a => ({ ...a, tag_id: resolvedTagId }));
                         await Aether.invoke('collection:apply-tags', { accountId: accId, assignments });
+                        appliedCards += assignments.length;
                     }
                     modal.hidden = true;
-                    Aether.toast(`Tag "${tagName}" appliqué à ${selected.length} carte(s).`, 'success');
+                    Aether.toast(`Tag "${tagName}" appliqué à ${appliedCards} carte(s).`, 'success');
                 } catch (err) {
                     Aether.toast(`Erreur tagging : ${err.message}`, 'error');
                 }
@@ -325,7 +407,7 @@
             listEl.onclick = (e) => {
                 const btn = e.target.closest('[data-tag-id]');
                 if (!btn) return;
-                applyTagToSelected(btn.dataset.tagId, btn.dataset.tagName);
+                applyTagToSelected(btn.dataset.tagId, btn.dataset.tagName, btn.dataset.tagColor || '#f59e0b');
             };
 
             const createBtn = document.getElementById('btn-tag-create-apply');
@@ -336,16 +418,17 @@
                         Aether.toast('Saisis un nom de tag.', 'info');
                         return;
                     }
+                    const color = colorEl?.value || '#f59e0b';
                     createBtn.disabled = true;
                     try {
                         const created = await Aether.invoke('tags:create', {
                             accountId: firstAccId,
                             name,
-                            color: colorEl?.value || '#f59e0b'
+                            color
                         });
                         const tagObj = Array.isArray(created) ? created[0] : created;
                         if (tagObj?.id) {
-                            await applyTagToSelected(tagObj.id, tagObj.name || name);
+                            await applyTagToSelected(tagObj.id, tagObj.name || name, tagObj.color || color);
                         }
                     } catch (err) {
                         Aether.toast(`Création tag échouée : ${err.message}`, 'error');
@@ -443,6 +526,41 @@
                 applyFilters({ resetScroll: true });
             });
 
+            document.getElementById('btn-col-autotag-page')?.addEventListener('click', async () => {
+                if (lastPageCards.length === 0) {
+                    Aether.toast('Aucune carte affichée sur cette page.', 'info');
+                    return;
+                }
+                await Aether.bulkRecapModal?.openPreview?.({
+                    title: `Auto-Tagging — Page ${filterState.page} (${lastPageCards.length} cartes)`,
+                    subtitle: 'Règles évaluées uniquement sur la page courante. Ajuste ou retire des tags puis clique sur Confirmer & Appliquer.',
+                    cards: lastPageCards
+                });
+            });
+
+            document.getElementById('col-page-size')?.addEventListener('change', (e) => {
+                const nextSize = Number(e.target.value);
+                if ([50, 100, 200].includes(nextSize)) {
+                    filterState.pageSize = nextSize;
+                    filterState.page = 1;
+                    renderCurrentPage({ resetScroll: true });
+                }
+            });
+
+            document.getElementById('btn-col-prev-page')?.addEventListener('click', () => {
+                if (filterState.page > 1) {
+                    filterState.page--;
+                    renderCurrentPage({ resetScroll: false });
+                }
+            });
+
+            document.getElementById('btn-col-next-page')?.addEventListener('click', () => {
+                if (filterState.page < totalPagesCount) {
+                    filterState.page++;
+                    renderCurrentPage({ resetScroll: false });
+                }
+            });
+
             document.getElementById('btn-col-selection-mode')?.addEventListener('click', () => {
                 setSelectionMode(!filterState.selectionMode);
             });
@@ -465,6 +583,42 @@
 
             setSelectionMode(false);
             populateAccountSelect();
+
+            Aether.onPriceUpdated?.(({ cardId, rarity, avgPrice, priceSource, statsByRarity } = {}) => {
+                if (!cardId || !Array.isArray(Aether.state.collection)) return;
+                const cid = String(cardId).trim();
+                const reqRarity = rarity ? String(rarity).trim().toUpperCase() : null;
+                let changed = false;
+
+                for (const card of Aether.state.collection) {
+                    if (String(card.card_id || '') !== cid) continue;
+                    const r = String(card.rarity || 'C').toUpperCase();
+                    let nextPrice = null;
+                    let nextSource = null;
+
+                    if (statsByRarity && statsByRarity[r]) {
+                        const avg = Math.max(0, Math.round(Number(statsByRarity[r]?.avgPrice ?? 0)));
+                        nextSource = avg > 0 ? 'market' : 'no_sales';
+                        nextPrice = nextSource === 'market' ? avg : 0;
+                    } else if (!reqRarity || r === reqRarity) {
+                        const avg = Math.max(0, Math.round(Number(avgPrice ?? 0)));
+                        nextSource = priceSource || (avg > 0 ? 'market' : 'no_sales');
+                        nextPrice = nextSource === 'market' ? avg : 0;
+                    } else {
+                        continue;
+                    }
+
+                    card.price_source = nextSource;
+                    card.market_price = nextSource === 'market' ? nextPrice : null;
+                    card.estimated_wb = nextPrice ?? 0;
+                    card.price = nextPrice ?? 0;
+                    changed = true;
+                }
+
+                if (changed && Aether.state.activeView === 'collection') {
+                    applyFilters({ resetScroll: false });
+                }
+            });
         }
 
         function onAccountsUpdated() {
