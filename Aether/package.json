@@ -19,10 +19,17 @@
     "appId": "com.askaat.aether.native",
     "productName": "Aether Studio",
     "asar": true,
+    "files": [
+      "src/**/*",
+      "assets/icons/*",
+      "package.json",
+      "!src/data/accounts.json"
+    ],
     "directories": {
       "output": "dist"
     },
     "win": {
+      "icon": "assets/icons/aether-app-icon.ico",
       "target": [
         {
           "target": "portable",

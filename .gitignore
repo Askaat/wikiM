@@ -3,6 +3,8 @@ node_modules/
 dist/
 out/
 build/
+coverage/
+*.tgz
 
 # Bases de données locales SQLite (WAL / Cache)
 *.db
@@ -18,10 +20,8 @@ Aether/src/data/accounts.json
 docs/reverse-eng-samples/
 **/*keys.txt
 
-# Archives temporaires & fichiers système
-scratch/
-ex/
-aether-native-client/
+# Bruts locaux, archives temporaires & fichiers système
+docs/brand-research/
 legacy/userscripts-v1/OLD_wikiM.user.js
 *.log
 .DS_Store

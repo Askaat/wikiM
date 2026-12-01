@@ -1,10 +1,10 @@
 {
-  "project": "WikiM Cockpit OS",
+  "project": "Aether Native Client",
   "runtime": {
     "electron": "33.4.11",
-    "architecture": "Multi-Process BaseWindow + Isolated WebContentsView per Account",
+    "architecture": "Zero-WebView 100% Native BrowserWindow + Isolated Chromium Partitions per Account",
     "partitionPattern": "persist:account_<accountId>",
-    "mainWorldInjection": "webFrame.executeJavaScript via game-preload.js"
+    "ipcBridge": "Strict contextBridge allowlist via Aether/src/main/preload.js (window.aetherBridge)"
   },
   "supabase": {
     "gameOfficial": {
@@ -85,15 +85,14 @@
     }
   },
   "storageArchitecture": {
-    "diskUserData": {
-      "accountsFile": "%APPDATA%/wikim-app-client/storage/accounts.json",
-      "pricesFile": "%APPDATA%/wikim-app-client/storage/prices.json",
-      "triageConfig": "%APPDATA%/wikim-app-client/storage/triage_config.json",
-      "collectionsDir": "%APPDATA%/wikim-app-client/storage/collections/<username>.json"
+    "sqliteWal": {
+      "engine": "node:sqlite (WAL mode)",
+      "dbPath": "%APPDATA%/aether/aether.db (or Aether Studio/aether.db)",
+      "tables": ["accounts", "user_inventory", "market_prices"]
     },
-    "indexedDB": {
-      "dbName": "WikiM_Database",
-      "stores": ["prices", "my_collection", "alts_collections", "balance_history", "key_val"]
+    "diskUserData": {
+      "accountsFile": "%APPDATA%/aether/storage/accounts.json",
+      "autoTaggingConfig": "%APPDATA%/aether/auto-tagging-config.json"
     }
   }
 }

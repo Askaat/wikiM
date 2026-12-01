@@ -1,7 +1,14 @@
+const fs = require('fs');
 const path = require('path');
 const { SqliteOfflineStore } = require('../src/services/sqlite-store');
 
-const dbPath = path.join(process.env.APPDATA || '', 'aether', 'aether.db');
+const appData = process.env.APPDATA || '';
+const candidatePaths = [
+    path.join(appData, 'Aether Studio', 'aether.db'),
+    path.join(appData, 'Aether', 'aether.db'),
+    path.join(appData, 'aether', 'aether.db')
+];
+const dbPath = candidatePaths.find(p => fs.existsSync(p)) || candidatePaths[2];
 console.log('Testing dbPath:', dbPath);
 
 const store = new SqliteOfflineStore({ dbPath });

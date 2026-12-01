@@ -4,10 +4,11 @@
 **Aether** (anciennement WikiM / WikiMasters) est un client desktop 100% natif (Electron Zero-WebView / Vanilla JS / CSS / SQLite WAL) alternatif au site `wiki-masters.com`. L'application communique directement avec Supabase (`cyrxjeppjqsxxjayfrur.supabase.co`) et les endpoints d'API officiels.
 
 ### Structure de référence du dépôt :
-- **`Aether/`** : Application Electron native principale (`src/main/`, `src/core/`, `src/services/`, `src/ui/`, `assets/icons/`). Toute nouvelle fonctionnalité ou refonte cible exclusivement ce dossier.
+- **`Aether/`** : Application Electron native principale (`src/main/`, `src/core/`, `src/services/`, `src/ui/`, `tests/`, `assets/icons/`). Toute nouvelle fonctionnalité ou refonte cible exclusivement ce dossier.
 - **`userscript/`** : Script Tampermonkey modulaire de transition (`Tamper.user.js` + `userscript/src/`). Ne pas supprimer ni casser ses chemins tant que la bascule vers `Aether/` n'est pas finalisée.
-- **`docs/`** : Feuille de route active (`docs/roadmaps/AETHER_ROADMAP.md`), specs API (`docs/api-specs/`) et recherche graphique (`docs/brand-research/`).
+- **`docs/`** : Documentation vivante (`docs/roadmaps/AETHER_ROADMAP.md`, `docs/TODO_IDEAS.md`), specs API (`docs/api-specs/`), masters marque (`docs/brand/`) et archives (`docs/archive/`).
 - **`legacy/`** : Archives historiques froides en lecture seule (`wikim-cockpit-v1/`, `src-v1/`, `userscripts-v1/`). Ne jamais importer depuis `legacy/`.
+- **`.agent/skills/`** : Uniquement les 13 skills métier propres à Aether (les skills génériques vivent dans `C:\Users\imber\.gemini\config\skills\`). `GEMINI.md` est la source unique des règles projet.
 
 ---
 
